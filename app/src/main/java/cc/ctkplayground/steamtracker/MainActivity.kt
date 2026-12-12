@@ -3,6 +3,7 @@ package cc.ctkplayground.steamtracker
 import android.app.Activity
 import android.app.Application
 import android.os.Bundle
+import android.view.KeyEvent
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.compose.setContent
@@ -45,6 +46,7 @@ import cc.ctkplayground.steamtracker.ui.ebooks.EbookLibraryScreen
 import cc.ctkplayground.steamtracker.ui.ebooks.EbookLibraryViewModel
 import cc.ctkplayground.steamtracker.ui.ebooks.EbookReaderScreen
 import cc.ctkplayground.steamtracker.ui.ebooks.EbookReaderViewModel
+import cc.ctkplayground.steamtracker.ui.ebooks.ReaderVolumeKeys
 import cc.ctkplayground.steamtracker.ui.games.GameDetailScreen
 import cc.ctkplayground.steamtracker.ui.games.GameDetailViewModel
 import cc.ctkplayground.steamtracker.ui.games.GamesScreen
@@ -64,6 +66,11 @@ import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
     private val keepSplash = AtomicBoolean(true)
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (ReaderVolumeKeys.handle(event)) return true
+        return super.dispatchKeyEvent(event)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
