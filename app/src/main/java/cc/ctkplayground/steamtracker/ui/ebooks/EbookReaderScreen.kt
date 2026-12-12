@@ -132,6 +132,16 @@ fun EbookReaderScreen(
         activity?.let { ReaderBrightness.set(it, brightnessLevel) }
     }
     val setBrightnessDragging: (Boolean) -> Unit = { brightnessDragging = it }
+    val latestOnPrev by rememberUpdatedState(onPrev)
+    val latestOnNext by rememberUpdatedState(onNext)
+    // Volume up = next page, volume down = previous page.
+    DisposableEffect(Unit) {
+        ReaderVolumeKeys.register(
+            onPrev = { latestOnPrev() },
+            onNext = { latestOnNext() },
+        )
+        onDispose { ReaderVolumeKeys.unregister() }
+    }
     DisposableEffect(activity) {
         activity?.let { ReaderRefreshRate.apply(it, interacting = false) }
         onDispose {
