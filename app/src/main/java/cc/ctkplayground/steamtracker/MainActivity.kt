@@ -367,6 +367,7 @@ private fun SteamTrackerRoot(onReady: () -> Unit) {
                 onOpen = { id -> navController.navigate(Routes.ebookReader(id)) },
                 onFilter = libraryViewModel::setFilter,
                 onRefresh = libraryViewModel::refresh,
+                onLoadMore = libraryViewModel::loadMore,
                 onRequestDelete = libraryViewModel::requestDelete,
                 onToggleOffline = libraryViewModel::toggleOffline,
                 onCancelDelete = libraryViewModel::cancelDelete,
