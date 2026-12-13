@@ -104,6 +104,12 @@ interface ApiService {
     @POST("gunpla/kits")
     suspend fun createGunplaKit(@Body body: GunplaKitCreateBody): GunplaKitResponse
 
+    @PATCH("gunpla/kits/{id}")
+    suspend fun updateGunplaKit(
+        @Path("id") id: Int,
+        @Body body: GunplaKitPatchBody,
+    ): GunplaKitResponse
+
     @DELETE("gunpla/kits/{id}")
     suspend fun deleteGunplaKit(@Path("id") id: Int): Response<Unit>
 
