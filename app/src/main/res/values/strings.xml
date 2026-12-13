@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Steam Tracker</string>
+    <string name="app_name">ctk-apps</string>
     <string name="network_offline">No internet connection</string>
     <string name="network_online">Back online</string>
     <string name="auth_error_credentials">Incorrect username or password</string>
@@ -46,7 +46,7 @@
     <string name="settings_update_allow_sources">Allow this app to install updates in Settings, then tap download again.</string>
     <string name="locale_english">English</string>
     <string name="locale_thai">ไทย</string>
-    <string name="login_title">Steam Tracker</string>
+    <string name="login_title">ctk-apps</string>
     <string name="login_subtitle">Sign in to track achievements</string>
     <string name="login_username">Username</string>
     <string name="login_password">Password</string>

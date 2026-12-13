@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Steam Tracker</string>
+    <string name="app_name">ctk-apps</string>
     <string name="network_offline">ไม่มีการเชื่อมต่ออินเทอร์เน็ต</string>
     <string name="network_online">กลับมาออนไลน์แล้ว</string>
     <string name="auth_error_credentials">ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง</string>
@@ -46,7 +46,7 @@
     <string name="settings_update_allow_sources">อนุญาตให้แอปนี้ติดตั้งอัปเดตในการตั้งค่า แล้วกดดาวน์โหลดอีกครั้ง</string>
     <string name="locale_english">English</string>
     <string name="locale_thai">ไทย</string>
-    <string name="login_title">Steam Tracker</string>
+    <string name="login_title">ctk-apps</string>
     <string name="login_subtitle">เข้าสู่ระบบเพื่อติดตาม Achievement</string>
     <string name="login_username">ชื่อผู้ใช้</string>
     <string name="login_password">รหัสผ่าน</string>
