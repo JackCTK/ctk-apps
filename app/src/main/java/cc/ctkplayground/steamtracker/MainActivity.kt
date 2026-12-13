@@ -2,6 +2,7 @@ package cc.ctkplayground.steamtracker
 
 import android.app.Activity
 import android.app.Application
+import android.content.res.Resources
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.WindowManager
@@ -31,6 +32,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import cc.ctkplayground.steamtracker.data.CopyResources
 import cc.ctkplayground.steamtracker.data.NetworkMonitor
 import cc.ctkplayground.steamtracker.nav.Routes
 import cc.ctkplayground.steamtracker.ui.auth.AuthViewModel
@@ -66,6 +68,10 @@ import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
     private val keepSplash = AtomicBoolean(true)
+
+    private val copyResources = CopyResources.Holder()
+
+    override fun getResources(): Resources = copyResources.wrap(super.getResources())
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (ReaderVolumeKeys.handle(event)) return true
