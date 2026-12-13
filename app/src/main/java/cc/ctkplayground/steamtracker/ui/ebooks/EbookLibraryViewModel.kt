@@ -28,6 +28,9 @@ data class EbookLibraryUiState(
     val refreshing: Boolean = false,
     val error: String? = null,
     val ebooks: List<Ebook> = emptyList(),
+    /** Ebooks matching the filter on the server (all pages); the list below holds the pages loaded so far. */
+    val total: Int = 0,
+    val loadingMore: Boolean = false,
     val folders: List<EbookFolder> = emptyList(),
     val totalCount: Int = 0,
     val unfiledCount: Int = 0,
@@ -37,7 +40,11 @@ data class EbookLibraryUiState(
     val savedIds: Set<Int> = emptySet(),
     val savingIds: Set<Int> = emptySet(),
     val offlineOnly: Boolean = false,
-)
+) {
+    val hasMore: Boolean get() = !offlineOnly && ebooks.size < total
+}
+
+private const val EBOOK_PAGE_SIZE = 30
 
 private fun FolderFilter.toQuery(): String? = when (this) {
     FolderFilter.All -> null
@@ -72,11 +79,15 @@ class EbookLibraryViewModel(
                 )
             }
             try {
-                val remoteEbooks = repository.listEbooks(filter.toQuery())
-                // Pruning needs the whole library; a folder view would otherwise look like deleted books.
-                val allRemote = if (filter.toQuery() == null) remoteEbooks else repository.listEbooks(null)
+                val firstPage = repository.listEbooksPage(filter.toQuery(), 1, EBOOK_PAGE_SIZE)
+                val remoteEbooks = firstPage.ebooks
+                // Pruning needs every id; a page or folder view would otherwise look like deleted books.
+                // Skipped when the id list can't be fetched, so a hiccup never wipes offline copies.
+                val allIds = runCatching { repository.listEbookIds().toSet() }.getOrNull()
                 val savedNow = withContext(Dispatchers.IO) {
-                    repository.pruneOfflineExcept(allRemote.map { it.id }.toSet(), getApplication<Application>().cacheDir)
+                    if (allIds != null) {
+                        repository.pruneOfflineExcept(allIds, getApplication<Application>().cacheDir)
+                    }
                     repository.savedEbookIds()
                 }
                 withContext(Dispatchers.IO) {
@@ -91,6 +102,8 @@ class EbookLibraryViewModel(
                         loading = false,
                         refreshing = false,
                         ebooks = ebooks,
+                        total = firstPage.total,
+                        loadingMore = false,
                         folders = folderData.folders,
                         totalCount = folderData.totalCount,
                         unfiledCount = folderData.unfiledCount,
@@ -110,6 +123,8 @@ class EbookLibraryViewModel(
                             loading = false,
                             refreshing = false,
                             ebooks = saved,
+                            total = saved.size,
+                            loadingMore = false,
                             error = message,
                             savedIds = saved.map { book -> book.id }.toSet(),
                             offlineOnly = true,
@@ -120,12 +135,49 @@ class EbookLibraryViewModel(
         }
     }
 
+    /** Loads the next page when the list is scrolled near its end. */
+    fun loadMore() {
+        val current = _state.value
+        if (current.loadingMore || current.loading || current.refreshing || current.deleting || !current.hasMore) return
+        val filter = current.filter
+        viewModelScope.launch {
+            _state.update { it.copy(loadingMore = true) }
+            try {
+                // A delete shifts later items up, so derive the page from what is loaded and drop repeats.
+                val nextPage = _state.value.ebooks.size / EBOOK_PAGE_SIZE + 1
+                val response = repository.listEbooksPage(filter.toQuery(), nextPage, EBOOK_PAGE_SIZE)
+                val savedNow = repository.savedEbookIds()
+                withContext(Dispatchers.IO) {
+                    response.ebooks
+                        .filter { it.id in savedNow }
+                        .forEach { runCatching { repository.syncOfflineProgress(it) } }
+                }
+                _state.update { cur ->
+                    if (cur.filter != filter) return@update cur.copy(loadingMore = false)
+                    val known = cur.ebooks.mapTo(HashSet()) { it.id }
+                    val fresh = response.ebooks.filter { it.id !in known }.map { it.withLocalProgress() }
+                    cur.copy(
+                        ebooks = cur.ebooks + fresh,
+                        // No new rows means the server list is exhausted; stop asking.
+                        total = if (fresh.isEmpty()) cur.ebooks.size else response.total,
+                        loadingMore = false,
+                        error = null,
+                    )
+                }
+            } catch (e: Exception) {
+                _state.update { it.copy(loadingMore = false, error = e.message ?: "Failed to load more ebooks") }
+            }
+        }
+    }
+
     fun setFilter(filter: FolderFilter) {
         if (_state.value.filter == filter) return
         _state.update {
             it.copy(
                 filter = filter,
                 ebooks = emptyList(),
+                total = 0,
+                loadingMore = false,
                 loading = true,
                 refreshing = false,
                 error = null,
@@ -154,6 +206,7 @@ class EbookLibraryViewModel(
                     deleting = true,
                     error = null,
                     ebooks = it.ebooks.filterNot { ebook -> ebook.id == target.id },
+                    total = maxOf(0, it.total - 1),
                     totalCount = maxOf(0, it.totalCount - 1),
                     unfiledCount = if (target.folderId == null) {
                         maxOf(0, it.unfiledCount - 1)
@@ -186,6 +239,7 @@ class EbookLibraryViewModel(
                         deleting = false,
                         deleteTarget = target,
                         ebooks = snapshot.ebooks,
+                        total = snapshot.total,
                         folders = snapshot.folders,
                         totalCount = snapshot.totalCount,
                         unfiledCount = snapshot.unfiledCount,
@@ -198,6 +252,7 @@ class EbookLibraryViewModel(
                         deleting = false,
                         deleteTarget = target,
                         ebooks = snapshot.ebooks,
+                        total = snapshot.total,
                         folders = snapshot.folders,
                         totalCount = snapshot.totalCount,
                         unfiledCount = snapshot.unfiledCount,

@@ -62,7 +62,14 @@ interface ApiService {
     suspend fun syncAllStatus(): SyncJobResponse
 
     @GET("ebooks")
-    suspend fun listEbooks(@Query("folderId") folderId: String? = null): EbooksResponse
+    suspend fun listEbooks(
+        @Query("folderId") folderId: String? = null,
+        @Query("page") page: Int? = null,
+        @Query("pageSize") pageSize: Int? = null,
+    ): EbooksResponse
+
+    @GET("ebooks/ids")
+    suspend fun listEbookIds(): EbookIdsResponse
 
     @GET("ebooks/folders")
     suspend fun listEbookFolders(): EbookFoldersResponse

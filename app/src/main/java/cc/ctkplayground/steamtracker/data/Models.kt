@@ -204,6 +204,15 @@ data class EbookPatchBody(
 @Serializable
 data class EbooksResponse(
     @ProtoNumber(1) val ebooks: List<Ebook> = emptyList(),
+    @ProtoNumber(2) val total: Int = 0,
+    @ProtoNumber(3) val page: Int = 0,
+    @ProtoNumber(4) val pageSize: Int = 0,
+    @ProtoNumber(5) val totalPages: Int = 0,
+)
+
+@Serializable
+data class EbookIdsResponse(
+    @ProtoNumber(1) @ProtoPacked val ids: List<Int> = emptyList(),
 )
 
 @Serializable

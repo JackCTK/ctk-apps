@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Delete
@@ -35,6 +36,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -60,6 +62,7 @@ fun EbookLibraryScreen(
     onOpen: (Int) -> Unit,
     onFilter: (FolderFilter) -> Unit,
     onRefresh: () -> Unit,
+    onLoadMore: () -> Unit,
     onRequestDelete: (Ebook) -> Unit,
     onToggleOffline: (Ebook) -> Unit,
     onCancelDelete: () -> Unit,
@@ -68,6 +71,18 @@ fun EbookLibraryScreen(
 ) {
     LaunchedEffect(Unit) {
         onRefresh()
+    }
+
+    val listState = rememberLazyListState()
+    // Ask for the next page once the last few loaded books come into view.
+    val nearEnd by remember(state.hasMore, state.loadingMore, state.ebooks.size) {
+        derivedStateOf {
+            val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
+            state.hasMore && !state.loadingMore && lastVisible >= state.ebooks.size - 5
+        }
+    }
+    LaunchedEffect(nearEnd, state.ebooks.size) {
+        if (nearEnd) onLoadMore()
     }
 
     state.deleteTarget?.let { target ->
@@ -148,6 +163,7 @@ fun EbookLibraryScreen(
                     }
 
                     LazyColumn(
+                        state = listState,
                         contentPadding = PaddingValues(16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
@@ -161,6 +177,18 @@ fun EbookLibraryScreen(
                                 onDelete = { onRequestDelete(ebook) },
                                 onToggleOffline = { onToggleOffline(ebook) },
                             )
+                        }
+                        if (state.loadingMore) {
+                            item(key = "loading-more") {
+                                Box(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 8.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+                                }
+                            }
                         }
                         if (state.ebooks.isEmpty()) {
                             item {

@@ -155,8 +155,11 @@ class TrackerRepository(
         throw ApiException(504, "Sync timed out")
     }
 
-    suspend fun listEbooks(folderId: String? = null): List<Ebook> =
-        client.call { listEbooks(folderId).ebooks }
+    suspend fun listEbooksPage(folderId: String?, page: Int, pageSize: Int): EbooksResponse =
+        client.call { listEbooks(folderId, page, pageSize) }
+
+    suspend fun listEbookIds(): List<Int> =
+        client.call { listEbookIds().ids }
 
     suspend fun listEbookFolders(): EbookFoldersResponse =
         client.call { listEbookFolders() }
