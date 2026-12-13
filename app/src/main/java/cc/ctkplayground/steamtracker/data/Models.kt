@@ -366,6 +366,7 @@ data class GunplaKitCreateBody(
 )
 
 /** A color the account saved for reuse on runners (name plus "#RRGGBB"). */
+/** A saved color. useCount is how many runners use it and is only set by the list and update routes. */
 @Serializable
 data class GunplaSavedColor(
     @ProtoNumber(1) val id: Int = 0,
@@ -373,11 +374,19 @@ data class GunplaSavedColor(
     @ProtoNumber(3) val hex: String = "",
     @ProtoNumber(4) val createdAt: String = "",
     @ProtoNumber(5) val updatedAt: String = "",
+    @ProtoNumber(6) val useCount: Int = 0,
+)
+
+@Serializable
+data class GunplaPresetUsage(
+    @ProtoNumber(1) val id: String = "",
+    @ProtoNumber(2) val count: Int = 0,
 )
 
 @Serializable
 data class GunplaSavedColorsResponse(
     @ProtoNumber(1) val colors: List<GunplaSavedColor> = emptyList(),
+    @ProtoNumber(2) val presetUsage: List<GunplaPresetUsage> = emptyList(),
 )
 
 @Serializable
