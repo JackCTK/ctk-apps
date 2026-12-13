@@ -446,6 +446,7 @@ private fun SteamTrackerRoot(onReady: () -> Unit) {
                 summaryBlocks = summaryBlocks,
                 onBack = { navController.popBackStack() },
                 onTab = kitViewModel::setTab,
+                onStatus = kitViewModel::setStatus,
                 onToggleRunner = kitViewModel::toggleRunnerExpanded,
                 onRunnerCode = kitViewModel::onRunnerCode,
                 onRunnerColors = kitViewModel::onRunnerColors,

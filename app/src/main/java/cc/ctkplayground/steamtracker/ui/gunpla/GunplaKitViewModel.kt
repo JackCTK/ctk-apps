@@ -17,7 +17,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-enum class KitTab { Runners, Sections, Summary }
+enum class KitTab { Overview, Runners, Sections, Summary }
 
 enum class SectionStep { List, PickRunner, Link }
 
@@ -47,7 +47,7 @@ data class GunplaKitUiState(
     val busy: Boolean = false,
     val error: String? = null,
     val kit: GunplaKitDetail? = null,
-    val tab: KitTab = KitTab.Runners,
+    val tab: KitTab = KitTab.Overview,
     val expandedRunnerId: Int? = null,
     val sectionStep: SectionStep = SectionStep.List,
     val activeSectionId: Int? = null,
@@ -111,6 +111,27 @@ class GunplaKitViewModel(
                     it.copy(
                         loading = false,
                         error = e.message ?: getApplication<Application>().getString(R.string.gunpla_load_failed),
+                    )
+                }
+            }
+        }
+    }
+
+    /** Changes the build status right away and puts the old one back if the save fails. */
+    fun setStatus(status: String) {
+        val current = _state.value.kit ?: return
+        if (current.status == status) return
+        val previous = current.status
+        _state.update { it.copy(kit = current.copy(status = status), error = null) }
+        viewModelScope.launch {
+            try {
+                val kit = repository.updateGunplaKitStatus(kitId, status)
+                _state.update { it.copy(kit = kit) }
+            } catch (e: Exception) {
+                _state.update { s ->
+                    s.copy(
+                        kit = s.kit?.copy(status = previous),
+                        error = e.message ?: getApplication<Application>().getString(R.string.gunpla_save_failed),
                     )
                 }
             }

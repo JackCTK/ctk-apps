@@ -334,6 +334,9 @@ class TrackerRepository(
             ).kit
         }
 
+    suspend fun updateGunplaKitStatus(id: Int, status: String): GunplaKitDetail =
+        client.call { updateGunplaKit(id, GunplaKitPatchBody(status = status)).kit }
+
     suspend fun deleteGunplaKit(id: Int) {
         client.call { deleteGunplaKit(id) }
     }

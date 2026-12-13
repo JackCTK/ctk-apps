@@ -1,6 +1,7 @@
 package cc.ctkplayground.steamtracker.ui.gunpla
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -24,11 +25,16 @@ import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenu
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -41,12 +47,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import cc.ctkplayground.steamtracker.R
 import cc.ctkplayground.steamtracker.data.GunplaKitDetail
+import cc.ctkplayground.steamtracker.data.GunplaKitStatus
 import cc.ctkplayground.steamtracker.data.GunplaPart
 import cc.ctkplayground.steamtracker.data.GunplaRunner
 import cc.ctkplayground.steamtracker.data.GunplaSavedColor
@@ -66,6 +75,7 @@ fun GunplaKitScreen(
     summaryBlocks: List<SummarySectionBlock>,
     onBack: () -> Unit,
     onTab: (KitTab) -> Unit,
+    onStatus: (String) -> Unit,
     onToggleRunner: (Int) -> Unit,
     onRunnerCode: (String) -> Unit,
     onRunnerColors: (String) -> Unit,
@@ -211,6 +221,7 @@ fun GunplaKitScreen(
                     Row(
                         Modifier
                             .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState())
                             .padding(horizontal = 12.dp, vertical = 8.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
@@ -221,6 +232,7 @@ fun GunplaKitScreen(
                                 label = {
                                     Text(
                                         when (tab) {
+                                            KitTab.Overview -> stringResource(R.string.gunpla_tab_overview)
                                             KitTab.Runners -> stringResource(R.string.gunpla_tab_runners)
                                             KitTab.Sections -> stringResource(R.string.gunpla_tab_sections)
                                             KitTab.Summary -> stringResource(R.string.gunpla_tab_summary)
@@ -238,6 +250,12 @@ fun GunplaKitScreen(
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         when (state.tab) {
+                            KitTab.Overview -> OverviewTab(
+                                kit = kit,
+                                busy = state.busy,
+                                onStatus = onStatus,
+                                onTab = onTab,
+                            )
                             KitTab.Runners -> RunnersTab(
                                 kit = kit,
                                 state = state,
@@ -280,6 +298,100 @@ fun GunplaKitScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun OverviewTab(
+    kit: GunplaKitDetail,
+    busy: Boolean,
+    onStatus: (String) -> Unit,
+    onTab: (KitTab) -> Unit,
+) {
+    val colors = CtkTheme.colors
+    val percent = if (kit.partCount > 0) kit.cutCount * 100 / kit.partCount else 0
+    CtkPanel(padding = CtkPanelPadding.Md) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Bottom,
+            ) {
+                Text(
+                    "$percent%",
+                    style = CtkTypography.titleMedium,
+                    fontWeight = FontWeight.Black,
+                    color = colors.ink,
+                )
+                Text(
+                    stringResource(
+                        R.string.gunpla_sections_done,
+                        kit.completeSectionCount,
+                        kit.sectionCount,
+                    ),
+                    style = CtkTypography.bodySmall,
+                    color = colors.mist,
+                )
+            }
+            LinearProgressIndicator(
+                progress = { if (kit.partCount > 0) kit.cutCount.toFloat() / kit.partCount else 0f },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            KitStatusDropdown(status = kit.status, enabled = !busy, onChange = onStatus)
+            if (kit.notes.isNotBlank()) {
+                Text(kit.notes, style = CtkTypography.bodyMedium, color = colors.inkSoft)
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = { onTab(KitTab.Runners) }) {
+                    Text("${stringResource(R.string.gunpla_tab_runners)} (${kit.runners.size})")
+                }
+                TextButton(onClick = { onTab(KitTab.Sections) }) {
+                    Text("${stringResource(R.string.gunpla_tab_sections)} (${kit.sections.size})")
+                }
+                TextButton(onClick = { onTab(KitTab.Summary) }) {
+                    Text(stringResource(R.string.gunpla_tab_summary))
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun KitStatusDropdown(
+    status: String,
+    enabled: Boolean,
+    onChange: (String) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    ExposedDropdownMenuBox(
+        expanded = expanded,
+        onExpandedChange = { if (enabled) expanded = it },
+    ) {
+        OutlinedTextField(
+            value = stringResource(gunplaStatusLabel(status)),
+            onValueChange = {},
+            readOnly = true,
+            singleLine = true,
+            enabled = enabled,
+            label = { Text(stringResource(R.string.gunpla_status)) },
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+            modifier = Modifier
+                .fillMaxWidth()
+                .menuAnchor(MenuAnchorType.PrimaryNotEditable),
+        )
+        ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            GunplaKitStatus.all.forEach { value ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(gunplaStatusLabel(value))) },
+                    onClick = {
+                        expanded = false
+                        onChange(value)
+                    },
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun RunnersTab(
     kit: GunplaKitDetail,
@@ -298,6 +410,12 @@ private fun RunnersTab(
 ) {
     val colors = CtkTheme.colors
     var showAdd by remember { mutableStateOf(false) }
+    // Set once the user taps Add, so empty required fields only show their error after a submit.
+    var submitted by remember(showAdd) { mutableStateOf(false) }
+    val codeFocus = remember { FocusRequester() }
+    val plateFocus = remember { FocusRequester() }
+    val codeInvalid = submitted && state.runnerCode.trim().isEmpty()
+    val plateInvalid = submitted && (state.runnerPlateCount.toIntOrNull() ?: 0) < 1
 
     if (showAdd) {
         AlertDialog(
@@ -317,7 +435,15 @@ private fun RunnersTab(
                         label = { Text(stringResource(R.string.gunpla_runner_code)) },
                         singleLine = true,
                         enabled = !state.busy,
-                        modifier = Modifier.fillMaxWidth(),
+                        isError = codeInvalid,
+                        supportingText = if (codeInvalid) {
+                            { Text(stringResource(R.string.gunpla_enter_runner_code)) }
+                        } else {
+                            null
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .focusRequester(codeFocus),
                     )
                     RunnerColorPicker(
                         value = state.runnerColors,
@@ -332,8 +458,16 @@ private fun RunnersTab(
                         label = { Text(stringResource(R.string.gunpla_plate_count)) },
                         singleLine = true,
                         enabled = !state.busy,
+                        isError = plateInvalid,
+                        supportingText = if (plateInvalid) {
+                            { Text(stringResource(R.string.gunpla_enter_plate_count)) }
+                        } else {
+                            null
+                        },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .focusRequester(plateFocus),
                     )
                     OutlinedTextField(
                         value = state.runnerPieceCount,
@@ -349,9 +483,18 @@ private fun RunnersTab(
             confirmButton = {
                 TextButton(
                     onClick = {
-                        val canSubmit = state.runnerCode.trim().isNotEmpty()
-                        onAddRunner()
-                        if (canSubmit) showAdd = false
+                        submitted = true
+                        val noCode = state.runnerCode.trim().isEmpty()
+                        val noPlates = (state.runnerPlateCount.toIntOrNull() ?: 0) < 1
+                        when {
+                            // Focus the first required field that is still empty.
+                            noCode -> codeFocus.requestFocus()
+                            noPlates -> plateFocus.requestFocus()
+                            else -> {
+                                onAddRunner()
+                                showAdd = false
+                            }
+                        }
                     },
                     enabled = !state.busy,
                 ) {

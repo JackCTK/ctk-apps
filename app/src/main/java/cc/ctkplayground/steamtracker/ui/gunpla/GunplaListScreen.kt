@@ -1,6 +1,8 @@
 package cc.ctkplayground.steamtracker.ui.gunpla
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,6 +18,7 @@ import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -27,12 +30,20 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import cc.ctkplayground.steamtracker.R
+import cc.ctkplayground.steamtracker.data.GunplaKitStatus
 import cc.ctkplayground.steamtracker.data.GunplaKitSummary
 import cc.ctkplayground.steamtracker.ui.components.CtkConfirmDialog
 import cc.ctkplayground.steamtracker.ui.components.CtkPanel
@@ -62,6 +73,14 @@ fun GunplaListScreen(
 
     LaunchedEffect(Unit) { onRefresh() }
 
+    // null = all statuses
+    var statusFilter by rememberSaveable { mutableStateOf<String?>(null) }
+    val visibleKits = if (statusFilter == null) state.kits else state.kits.filter { it.status == statusFilter }
+    // Shown under the name field only after Add was tapped on an empty name.
+    var createSubmitted by remember(state.createOpen) { mutableStateOf(false) }
+    val nameFocus = remember { FocusRequester() }
+    val nameInvalid = createSubmitted && state.createName.trim().isEmpty()
+
     state.deleteTarget?.let { target ->
         CtkConfirmDialog(
             title = stringResource(R.string.gunpla_delete_kit_header),
@@ -85,11 +104,25 @@ fun GunplaListScreen(
                     label = { Text(stringResource(R.string.gunpla_kit_name)) },
                     singleLine = true,
                     enabled = !state.creating,
-                    modifier = Modifier.fillMaxWidth(),
+                    isError = nameInvalid,
+                    supportingText = if (nameInvalid) {
+                        { Text(stringResource(R.string.gunpla_enter_name)) }
+                    } else {
+                        null
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .focusRequester(nameFocus),
                 )
             },
             confirmButton = {
-                TextButton(onClick = onCreate, enabled = !state.creating) {
+                TextButton(
+                    onClick = {
+                        createSubmitted = true
+                        if (state.createName.trim().isEmpty()) nameFocus.requestFocus() else onCreate()
+                    },
+                    enabled = !state.creating,
+                ) {
                     Text(stringResource(R.string.action_add))
                 }
             },
@@ -166,12 +199,46 @@ fun GunplaListScreen(
                             color = colors.mist,
                         )
                     } else {
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState())
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            val tabs = listOf<String?>(null) + GunplaKitStatus.all
+                            tabs.forEach { status ->
+                                val count = if (status == null) {
+                                    state.kits.size
+                                } else {
+                                    state.kits.count { it.status == status }
+                                }
+                                val label = if (status == null) {
+                                    stringResource(R.string.gunpla_filter_all)
+                                } else {
+                                    stringResource(gunplaStatusLabel(status))
+                                }
+                                FilterChip(
+                                    selected = statusFilter == status,
+                                    onClick = { statusFilter = status },
+                                    label = { Text("$label ($count)") },
+                                )
+                            }
+                        }
+                        if (visibleKits.isEmpty()) {
+                            Text(
+                                stringResource(R.string.gunpla_empty_filter),
+                                modifier = Modifier.padding(16.dp),
+                                style = CtkTypography.bodyMedium,
+                                color = colors.mist,
+                            )
+                        }
                         LazyColumn(
                             modifier = Modifier.fillMaxSize(),
                             contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            items(state.kits, key = { it.id }) { kit ->
+                            items(visibleKits, key = { it.id }) { kit ->
                                 KitSummaryRow(
                                     kit = kit,
                                     onOpen = { onOpen(kit.id) },

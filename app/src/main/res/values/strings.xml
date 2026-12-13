@@ -99,6 +99,15 @@
     <string name="gunpla_tab_runners">Runners</string>
     <string name="gunpla_tab_sections">Sections</string>
     <string name="gunpla_tab_summary">Summary</string>
+    <string name="gunpla_tab_overview">Overview</string>
+    <string name="gunpla_status">Status</string>
+    <string name="gunpla_status_not_started">Not started</string>
+    <string name="gunpla_status_building">Building</string>
+    <string name="gunpla_status_built">Built</string>
+    <string name="gunpla_filter_all">All</string>
+    <string name="gunpla_empty_filter">No kits with this status.</string>
+    <string name="gunpla_enter_plate_count">Enter at least 1</string>
+    <string name="gunpla_sections_done">%1$d/%2$d sections done</string>
     <string name="gunpla_runners_hint">Add each sprue with code, plates, colors, and piece count.</string>
     <string name="gunpla_runners_empty">No runners yet. Tap Add runner.</string>
     <string name="gunpla_add_runner">Add runner</string>

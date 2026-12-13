@@ -313,6 +313,7 @@ data class GunplaKitSummary(
     @ProtoNumber(8) val cutCount: Int = 0,
     @ProtoNumber(9) val sectionCount: Int = 0,
     @ProtoNumber(10) val completeSectionCount: Int = 0,
+    @ProtoNumber(11) val status: String = GunplaKitStatus.NOT_STARTED,
 )
 
 @Serializable
@@ -330,6 +331,20 @@ data class GunplaKitDetail(
     @ProtoNumber(11) val runners: List<GunplaRunner> = emptyList(),
     @ProtoNumber(12) val sections: List<GunplaSection> = emptyList(),
     @ProtoNumber(13) val parts: List<GunplaPart> = emptyList(),
+    @ProtoNumber(14) val status: String = GunplaKitStatus.NOT_STARTED,
+)
+
+/** Build status of a kit, as stored by the API. */
+object GunplaKitStatus {
+    const val NOT_STARTED = "not_started"
+    const val BUILDING = "building"
+    const val BUILT = "built"
+    val all = listOf(NOT_STARTED, BUILDING, BUILT)
+}
+
+@Serializable
+data class GunplaKitPatchBody(
+    val status: String? = null,
 )
 
 @Serializable

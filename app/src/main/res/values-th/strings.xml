@@ -99,6 +99,15 @@
     <string name="gunpla_tab_runners">แผง</string>
     <string name="gunpla_tab_sections">ส่วนตัว</string>
     <string name="gunpla_tab_summary">สรุป</string>
+    <string name="gunpla_tab_overview">ภาพรวม</string>
+    <string name="gunpla_status">สถานะ</string>
+    <string name="gunpla_status_not_started">ยังไม่ต่อ</string>
+    <string name="gunpla_status_building">กำลังต่อ</string>
+    <string name="gunpla_status_built">ต่อเสร็จแล้ว</string>
+    <string name="gunpla_filter_all">ทั้งหมด</string>
+    <string name="gunpla_empty_filter">ยังไม่มีชุดในสถานะนี้</string>
+    <string name="gunpla_enter_plate_count">ใส่จำนวนอย่างน้อย 1</string>
+    <string name="gunpla_sections_done">ทำครบ %1$d/%2$d ส่วน</string>
     <string name="gunpla_runners_hint">เพิ่มแต่ละแผง พร้อมรหัส จำนวนแผ่น สี และจำนวนชิ้น</string>
     <string name="gunpla_runners_empty">ยังไม่มีแผง กดเพิ่มแผง</string>
     <string name="gunpla_add_runner">เพิ่มแผง</string>
