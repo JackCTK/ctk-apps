@@ -62,6 +62,8 @@ data class GunplaKitUiState(
     val deleteSection: GunplaSection? = null,
     /** Colors this account saved for runners, shown in the color picker. */
     val savedColors: List<GunplaSavedColor> = emptyList(),
+    /** Runners using each preset color id, for ordering the picker's dropdown. */
+    val presetUsage: Map<String, Int> = emptyMap(),
 )
 
 class GunplaKitViewModel(
@@ -80,8 +82,13 @@ class GunplaKitViewModel(
     private fun loadSavedColors() {
         viewModelScope.launch {
             try {
-                val colors = repository.listGunplaSavedColors()
-                _state.update { it.copy(savedColors = colors) }
+                val usage = repository.listGunplaColorUsage()
+                _state.update {
+                    it.copy(
+                        savedColors = usage.colors,
+                        presetUsage = usage.presetUsage.associate { item -> item.id to item.count },
+                    )
+                }
             } catch (_: Exception) {
                 // Saved colors are optional; the picker still works with the presets.
             }
@@ -170,7 +177,7 @@ class GunplaKitViewModel(
         }
         val plate = _state.value.runnerPlateCount.toIntOrNull()?.coerceAtLeast(1) ?: 1
         val pieces = _state.value.runnerPieceCount.toIntOrNull()?.coerceAtLeast(0) ?: 0
-        mutate {
+        mutate(refreshColors = true) {
             repository.addGunplaRunner(
                 kitId = kitId,
                 code = code,
@@ -190,7 +197,7 @@ class GunplaKitViewModel(
     }
 
     fun updateRunnerColors(runnerId: Int, colors: String) {
-        mutate { repository.updateGunplaRunner(runnerId, colors = colors.trim()) }
+        mutate(refreshColors = true) { repository.updateGunplaRunner(runnerId, colors = colors.trim()) }
     }
 
     fun deleteRunner(runnerId: Int) {
@@ -428,12 +435,14 @@ class GunplaKitViewModel(
         }
     }
 
-    private fun mutate(block: suspend () -> GunplaKitDetail?) {
+    private fun mutate(refreshColors: Boolean = false, block: suspend () -> GunplaKitDetail?) {
         viewModelScope.launch {
             _state.update { it.copy(busy = true, error = null) }
             try {
                 val kit = block() ?: repository.getGunplaKit(kitId)
                 _state.update { it.copy(busy = false, kit = kit) }
+                // Color usage changed, so the picker's most-used-first order needs fresh counts.
+                if (refreshColors) loadSavedColors()
             } catch (e: Exception) {
                 _state.update {
                     it.copy(

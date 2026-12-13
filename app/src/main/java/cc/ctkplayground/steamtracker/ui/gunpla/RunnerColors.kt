@@ -203,6 +203,8 @@ fun RunnerColorPicker(
     enabled: Boolean,
     onValueChange: (String) -> Unit,
     savedColors: List<GunplaSavedColor> = emptyList(),
+    /** Runners using each preset id; with the saved colors' use counts it orders the dropdown. */
+    presetUsage: Map<String, Int> = emptyMap(),
     onSaveColor: (String, String) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier,
 ) {
@@ -235,11 +237,16 @@ fun RunnerColorPicker(
 
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         // Existing colors (presets and saved ones) that are not on the runner yet.
-        val availablePresets = GUNPLA_COLOR_PRESETS.filter { it.id !in selectedIds }
-        val availableSaved = savedColors.filter { saved ->
-            customs.none { it.name == saved.name && it.hex == saved.hex.uppercase() }
-        }
-        val noneLeft = availablePresets.isEmpty() && availableSaved.isEmpty()
+        // Most used first; ties keep the presets' fixed order, then saved colors by name.
+        val options = buildList<ColorOption> {
+            GUNPLA_COLOR_PRESETS.filter { it.id !in selectedIds }
+                .forEach { add(ColorOption.Preset(it, presetUsage[it.id] ?: 0)) }
+            savedColors
+                .filter { saved -> customs.none { it.name == saved.name && it.hex == saved.hex.uppercase() } }
+                .sortedBy { it.name.lowercase() }
+                .forEach { add(ColorOption.Saved(it, it.useCount)) }
+        }.sortedByDescending { it.count }
+        val noneLeft = options.isEmpty()
         var menuOpen by remember { mutableStateOf(false) }
         ExposedDropdownMenuBox(
             expanded = menuOpen,
@@ -264,25 +271,37 @@ fun RunnerColorPicker(
                     .menuAnchor(MenuAnchorType.PrimaryNotEditable),
             )
             ExposedDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                availablePresets.forEach { preset ->
+                options.forEach { option ->
                     DropdownMenuItem(
-                        text = { Text(stringResource(preset.labelRes)) },
-                        leadingIcon = { ColorDot(Color(preset.argb), preset.bordered) },
-                        onClick = {
-                            menuOpen = false
-                            selectedIds = selectedIds + preset.id
-                            emit()
+                        text = {
+                            val name = when (option) {
+                                is ColorOption.Preset -> stringResource(option.preset.labelRes)
+                                is ColorOption.Saved -> option.color.name
+                            }
+                            Text(
+                                if (option.count > 0) {
+                                    "$name · ${stringResource(R.string.gunpla_color_used, option.count)}"
+                                } else {
+                                    name
+                                },
+                            )
                         },
-                    )
-                }
-                availableSaved.forEach { saved ->
-                    val hex = saved.hex.uppercase()
-                    DropdownMenuItem(
-                        text = { Text(saved.name) },
-                        leadingIcon = { ColorDot(Color(customSwatchArgb(hex)), bordered = true) },
+                        leadingIcon = {
+                            when (option) {
+                                is ColorOption.Preset -> ColorDot(Color(option.preset.argb), option.preset.bordered)
+                                is ColorOption.Saved -> ColorDot(
+                                    Color(customSwatchArgb(option.color.hex.uppercase())),
+                                    bordered = true,
+                                )
+                            }
+                        },
                         onClick = {
                             menuOpen = false
-                            customs = customs + CustomColor(saved.name, hex)
+                            when (option) {
+                                is ColorOption.Preset -> selectedIds = selectedIds + option.preset.id
+                                is ColorOption.Saved ->
+                                    customs = customs + CustomColor(option.color.name, option.color.hex.uppercase())
+                            }
                             emit()
                         },
                     )
@@ -401,6 +420,14 @@ fun RunnerColorPicker(
             Text(stringResource(R.string.gunpla_color_add), Modifier.padding(start = 4.dp))
         }
     }
+}
+
+/** A color the dropdown can add, with how many runners already use it. */
+private sealed interface ColorOption {
+    val count: Int
+
+    data class Preset(val preset: GunplaColorPreset, override val count: Int) : ColorOption
+    data class Saved(val color: GunplaSavedColor, override val count: Int) : ColorOption
 }
 
 /**

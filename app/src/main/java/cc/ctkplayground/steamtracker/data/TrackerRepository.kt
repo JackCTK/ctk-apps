@@ -386,6 +386,10 @@ class TrackerRepository(
     suspend fun listGunplaSavedColors(): List<GunplaSavedColor> =
         client.call { listGunplaSavedColors().colors }
 
+    /** Saved colors plus how many runners use each color and preset, for ordering the picker. */
+    suspend fun listGunplaColorUsage(): GunplaSavedColorsResponse =
+        client.call { listGunplaSavedColors() }
+
     suspend fun createGunplaSavedColor(name: String, hex: String): GunplaSavedColor =
         client.call { createGunplaSavedColor(GunplaSavedColorCreateBody(name, hex)).color }
 

@@ -449,6 +449,7 @@ private fun RunnersTab(
                         enabled = !state.busy,
                         onValueChange = onRunnerColors,
                         savedColors = state.savedColors,
+                        presetUsage = state.presetUsage,
                         onSaveColor = onSaveColor,
                     )
                     OutlinedTextField(
@@ -527,6 +528,7 @@ private fun RunnersTab(
             onUpdatePieces = { onUpdateRunnerPieces(runner.id, it) },
             onUpdateColors = { onUpdateRunnerColors(runner.id, it) },
             savedColors = state.savedColors,
+            presetUsage = state.presetUsage,
             onSaveColor = onSaveColor,
             onDelete = { onDeleteRunner(runner.id) },
             onSetPartCut = onSetPartCut,
@@ -547,6 +549,7 @@ private fun RunnerCard(
     onUpdatePieces: (String) -> Unit,
     onUpdateColors: (String) -> Unit,
     savedColors: List<GunplaSavedColor>,
+    presetUsage: Map<String, Int>,
     onSaveColor: (String, String) -> Unit,
     onDelete: () -> Unit,
     onSetPartCut: (Int, Boolean) -> Unit,
@@ -588,6 +591,7 @@ private fun RunnerCard(
                     enabled = !busy,
                     onValueChange = { colorDraft = it },
                     savedColors = savedColors,
+                    presetUsage = presetUsage,
                     onSaveColor = onSaveColor,
                 )
                 Button(
