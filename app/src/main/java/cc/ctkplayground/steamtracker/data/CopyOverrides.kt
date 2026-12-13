@@ -7,6 +7,8 @@ import cc.ctkplayground.steamtracker.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -35,6 +37,7 @@ object CopyOverrides {
     private val LOCALES = listOf("en", "th")
     private const val CACHE_FILE = "copy_overrides.json"
     private val json = Json { ignoreUnknownKeys = true }
+    private val cacheSerializer = MapSerializer(String.serializer(), CopyCacheEntry.serializer())
 
     @Volatile
     private var entries: Map<String, CopyCacheEntry> = emptyMap()
@@ -46,7 +49,7 @@ object CopyOverrides {
         entries = runCatching {
             val file = File(context.filesDir, CACHE_FILE)
             if (file.exists()) {
-                json.decodeFromString<Map<String, CopyCacheEntry>>(file.readText())
+                json.decodeFromString(cacheSerializer, file.readText())
             } else {
                 emptyMap()
             }
@@ -64,7 +67,7 @@ object CopyOverrides {
                 client.newCall(builder.build()).execute().use { response ->
                     if (response.code == 304 || !response.isSuccessful) return@use
                     val body = response.body?.string() ?: return@use
-                    val parsed = json.decodeFromString<CopyResponse>(body)
+                    val parsed = json.decodeFromString(CopyResponse.serializer(), body)
                     next[locale] = CopyCacheEntry(response.header("ETag").orEmpty(), parsed.messages)
                     changed = true
                 }
@@ -72,7 +75,7 @@ object CopyOverrides {
         }
         if (changed) {
             runCatching {
-                File(context.filesDir, CACHE_FILE).writeText(json.encodeToString<Map<String, CopyCacheEntry>>(next))
+                File(context.filesDir, CACHE_FILE).writeText(json.encodeToString(cacheSerializer, next))
             }
         }
     }
