@@ -2,8 +2,8 @@
 name: deploy
 description: >-
   Commit pending Android work, bump versionName/versionCode in
-  app/build.gradle.kts, push the branch, then cut and push the next
-  android-vX.Y.Z release tag so GitHub Actions builds the APK. Use when the
+  app/build.gradle.kts, push the branch and open a PR. Merging to main makes
+  GitHub Actions build and publish the android-vX.Y.Z release. Use when the
   user says /deploy, deploy, deploy android, "commit and push", or asks to
   ship/release (Thai: ดีพลอย, อัปเดตขึ้นโปรด).
 ---
@@ -86,17 +86,19 @@ git push -u origin HEAD
 
 No force-push. No `--no-verify`. No amend unless normal amend rules apply.
 
-## 5. Release tag
+## 5. Release
 
-1. Use the same `android-vX.Y.Z` from step 2
-2. Annotated tag on current `HEAD`:
+Do **not** push a tag. Releases are automatic:
 
-```powershell
-git tag -a "android-vX.Y.Z" -m "android-vX.Y.Z"
-git push origin "android-vX.Y.Z"
-```
+- Opening a PR runs `.github/workflows/android-build.yml` (compiles the release build).
+- Merging to `main` runs `.github/workflows/android-release.yml`, which reads the
+  `versionName` default from `app/build.gradle.kts`, builds the signed APK and creates
+  the `android-vX.Y.Z` tag and GitHub Release. If that tag already exists the run is
+  skipped, so every PR that should ship must carry the version bump from step 2.
 
-That triggers `.github/workflows/android-release.yml`.
+Open the PR (`gh pr create`) and merge only when the user asks; watch the release run
+after the merge. A manual `android-vX.Y.Z` tag push still triggers the same release
+workflow if one is ever needed.
 
 ## 6. Report
 
@@ -105,4 +107,4 @@ Return briefly:
 - Commit hash / message (or “nothing to commit”)
 - Branch push result
 - Whether `versionName` / `versionCode` were bumped (new values, major/minor/patch + reason)
-- Whether an `android-v*` tag was created and pushed
+- PR link, and after a merge whether the Android Release run succeeded and published `android-vX.Y.Z`

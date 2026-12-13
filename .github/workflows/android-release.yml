@@ -1,7 +1,19 @@
 name: Android Release
 
 on:
+  # Run by hand from the Actions tab (on main) to release the current version in app/build.gradle.kts.
+  workflow_dispatch:
+  # Every merge to main that touches the app releases the version in app/build.gradle.kts
+  # (skipped when that version already has a tag). Pushing an android-v* tag by hand still works.
   push:
+    branches:
+      - main
+    paths:
+      - "app/**"
+      - "build.gradle.kts"
+      - "settings.gradle.kts"
+      - "gradle.properties"
+      - "gradle/**"
     tags:
       - "android-v*"
 
@@ -12,6 +24,10 @@ env:
   ANDROID_HOME: ${{ github.workspace }}/android-sdk
   ANDROID_SDK_ROOT: ${{ github.workspace }}/android-sdk
 
+concurrency:
+  group: android-release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build-and-release:
     runs-on: ubuntu-latest
@@ -20,7 +36,38 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Work out the version to release
+        id: version
+        run: |
+          set -euo pipefail
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            TAG="${GITHUB_REF_NAME}"
+            VERSION="${TAG#android-v}"
+          else
+            VERSION=$(sed -nE 's/.*versionName.*\?:[[:space:]]*"([0-9]+\.[0-9]+\.[0-9]+)".*/\1/p' app/build.gradle.kts | head -n1)
+            if [[ -z "$VERSION" ]]; then
+              echo "::error::Could not read versionName from app/build.gradle.kts"
+              exit 1
+            fi
+            TAG="android-v$VERSION"
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          if [[ "$VERSION" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+            CODE=$(( ${BASH_REMATCH[1]} * 10000 + ${BASH_REMATCH[2]} * 100 + ${BASH_REMATCH[3]} ))
+          else
+            CODE="${GITHUB_RUN_NUMBER}"
+          fi
+          echo "version_code=$CODE" >> "$GITHUB_OUTPUT"
+          if [[ "${GITHUB_REF_TYPE}" != "tag" ]] && git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::$TAG already exists; bump versionName in app/build.gradle.kts to release again."
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Set up JDK 21
+        if: steps.version.outputs.skip != 'true'
         uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -29,6 +76,7 @@ jobs:
           cache-dependency-path: "**/*.gradle*"
 
       - name: Install Android command-line tools + SDK packages
+        if: steps.version.outputs.skip != 'true'
         run: |
           set -euo pipefail
           mkdir -p "$ANDROID_HOME/cmdline-tools"
@@ -47,25 +95,13 @@ jobs:
           echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
 
       - name: Write local.properties
+        if: steps.version.outputs.skip != 'true'
         run: |
           echo "sdk.dir=${ANDROID_HOME}" > local.properties
           cat local.properties
 
-      - name: Parse version from tag
-        id: version
-        run: |
-          TAG="${GITHUB_REF_NAME}"
-          VERSION="${TAG#android-v}"
-          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          if [[ "$VERSION" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
-            CODE=$(( ${BASH_REMATCH[1]} * 10000 + ${BASH_REMATCH[2]} * 100 + ${BASH_REMATCH[3]} ))
-          else
-            CODE="${GITHUB_RUN_NUMBER}"
-          fi
-          echo "version_code=$CODE" >> "$GITHUB_OUTPUT"
-
       - name: Decode release keystore
+        if: steps.version.outputs.skip != 'true'
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
@@ -74,6 +110,7 @@ jobs:
           echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/ctk-release.jks" >> "$GITHUB_ENV"
 
       - name: Build release APK
+        if: steps.version.outputs.skip != 'true'
         env:
           API_BASE_URL: ${{ secrets.ANDROID_API_BASE_URL }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -90,6 +127,7 @@ jobs:
             -PversionCode="${{ steps.version.outputs.version_code }}"
 
       - name: Prepare APK artifact
+        if: steps.version.outputs.skip != 'true'
         id: apk
         run: |
           SRC="app/build/outputs/apk/release/app-release.apk"
@@ -99,9 +137,11 @@ jobs:
           ls -lh "$DEST"
 
       - name: Create GitHub Release
+        if: steps.version.outputs.skip != 'true'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.version.outputs.tag }}
+          target_commitish: ${{ github.sha }}
           name: Android ${{ steps.version.outputs.version }}
           body: |
             Steam Tracker Android APK
@@ -111,7 +151,7 @@ jobs:
             - API: set via repo secret `ANDROID_API_BASE_URL` (default `https://api.ctk-playground.cc/`)
             - Backend repo: https://github.com/chatethakhun/st-achievement
 
-            Built by GitHub Actions from tag `${{ steps.version.outputs.tag }}`.
+            Built by GitHub Actions from `${{ github.sha }}` (tag `${{ steps.version.outputs.tag }}`).
           files: ${{ steps.apk.outputs.path }}
           fail_on_unmatched_files: true
         env:
