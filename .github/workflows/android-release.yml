@@ -1,6 +1,8 @@
 name: Android Release
 
 on:
+  # Run by hand from the Actions tab (on main) to release the current version in app/build.gradle.kts.
+  workflow_dispatch:
   # Every merge to main that touches the app releases the version in app/build.gradle.kts
   # (skipped when that version already has a tag). Pushing an android-v* tag by hand still works.
   push:
