@@ -72,7 +72,7 @@ object CopyOverrides {
         }
         if (changed) {
             runCatching {
-                File(context.filesDir, CACHE_FILE).writeText(json.encodeToString(next.toMap()))
+                File(context.filesDir, CACHE_FILE).writeText(json.encodeToString<Map<String, CopyCacheEntry>>(next))
             }
         }
     }
