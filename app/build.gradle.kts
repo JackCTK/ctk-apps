@@ -13,8 +13,8 @@ android {
         applicationId = "cc.ctkplayground.steamtracker"
         minSdk = 26
         targetSdk = 35
-        versionCode = (findProperty("versionCode") as String?)?.toIntOrNull() ?: 20300
-        versionName = (findProperty("versionName") as String?) ?: "2.3.0"
+        versionCode = (findProperty("versionCode") as String?)?.toIntOrNull() ?: 20301
+        versionName = (findProperty("versionName") as String?) ?: "2.3.1"
 
         // Priority: -Papi.base.url=… → local.properties → emulator default
         // Tunnel/prod example: https://api.ctk-playground.cc/

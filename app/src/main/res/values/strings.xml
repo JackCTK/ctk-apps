@@ -101,6 +101,8 @@
     <string name="gunpla_tab_summary">Summary</string>
     <string name="gunpla_tab_overview">Overview</string>
     <string name="gunpla_status">Status</string>
+    <string name="gunpla_color_select">Choose a color</string>
+    <string name="gunpla_color_none_left">All colors added</string>
     <string name="gunpla_status_not_started">Not started</string>
     <string name="gunpla_status_building">Building</string>
     <string name="gunpla_status_built">Built</string>
