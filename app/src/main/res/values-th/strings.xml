@@ -101,6 +101,8 @@
     <string name="gunpla_tab_summary">สรุป</string>
     <string name="gunpla_tab_overview">ภาพรวม</string>
     <string name="gunpla_status">สถานะ</string>
+    <string name="gunpla_color_select">เลือกสี</string>
+    <string name="gunpla_color_none_left">เพิ่มครบทุกสีแล้ว</string>
     <string name="gunpla_status_not_started">ยังไม่ต่อ</string>
     <string name="gunpla_status_building">กำลังต่อ</string>
     <string name="gunpla_status_built">ต่อเสร็จแล้ว</string>

@@ -19,11 +19,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -230,56 +234,86 @@ fun RunnerColorPicker(
     }
 
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            GUNPLA_COLOR_PRESETS.forEach { preset ->
-                val selected = preset.id in selectedIds
-                FilterChip(
-                    selected = selected,
-                    enabled = enabled,
-                    onClick = {
-                        selectedIds = if (selected) selectedIds - preset.id else selectedIds + preset.id
-                        emit()
-                    },
-                    label = { Text(stringResource(preset.labelRes)) },
-                    leadingIcon = { ColorDot(Color(preset.argb), preset.bordered) },
-                )
-            }
+        // Existing colors (presets and saved ones) that are not on the runner yet.
+        val availablePresets = GUNPLA_COLOR_PRESETS.filter { it.id !in selectedIds }
+        val availableSaved = savedColors.filter { saved ->
+            customs.none { it.name == saved.name && it.hex == saved.hex.uppercase() }
         }
-
-        if (savedColors.isNotEmpty()) {
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                savedColors.forEach { saved ->
-                    val hex = saved.hex.uppercase()
-                    val chosen = customs.any { it.name == saved.name && it.hex == hex }
-                    FilterChip(
-                        selected = chosen,
-                        enabled = enabled,
+        val noneLeft = availablePresets.isEmpty() && availableSaved.isEmpty()
+        var menuOpen by remember { mutableStateOf(false) }
+        ExposedDropdownMenuBox(
+            expanded = menuOpen,
+            onExpandedChange = { if (enabled && !noneLeft) menuOpen = it },
+        ) {
+            OutlinedTextField(
+                value = "",
+                onValueChange = {},
+                readOnly = true,
+                singleLine = true,
+                enabled = enabled && !noneLeft,
+                label = {
+                    Text(
+                        stringResource(
+                            if (noneLeft) R.string.gunpla_color_none_left else R.string.gunpla_color_select,
+                        ),
+                    )
+                },
+                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = menuOpen) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .menuAnchor(MenuAnchorType.PrimaryNotEditable),
+            )
+            ExposedDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                availablePresets.forEach { preset ->
+                    DropdownMenuItem(
+                        text = { Text(stringResource(preset.labelRes)) },
+                        leadingIcon = { ColorDot(Color(preset.argb), preset.bordered) },
                         onClick = {
-                            customs = if (chosen) {
-                                customs.filterNot { it.name == saved.name && it.hex == hex }
-                            } else {
-                                customs + CustomColor(saved.name, hex)
-                            }
+                            menuOpen = false
+                            selectedIds = selectedIds + preset.id
                             emit()
                         },
-                        label = { Text(saved.name) },
+                    )
+                }
+                availableSaved.forEach { saved ->
+                    val hex = saved.hex.uppercase()
+                    DropdownMenuItem(
+                        text = { Text(saved.name) },
                         leadingIcon = { ColorDot(Color(customSwatchArgb(hex)), bordered = true) },
+                        onClick = {
+                            menuOpen = false
+                            customs = customs + CustomColor(saved.name, hex)
+                            emit()
+                        },
                     )
                 }
             }
         }
 
-        if (customs.isNotEmpty()) {
+        if (selectedIds.isNotEmpty() || customs.isNotEmpty()) {
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                selectedIds.mapNotNull { id -> GUNPLA_COLOR_PRESETS.find { it.id == id } }.forEach { preset ->
+                    InputChip(
+                        selected = true,
+                        enabled = enabled,
+                        onClick = {
+                            selectedIds = selectedIds - preset.id
+                            emit()
+                        },
+                        label = { Text(stringResource(preset.labelRes)) },
+                        leadingIcon = { ColorDot(Color(preset.argb), preset.bordered) },
+                        trailingIcon = {
+                            Icon(
+                                Icons.Default.Close,
+                                contentDescription = stringResource(R.string.gunpla_color_remove),
+                                modifier = Modifier.size(16.dp),
+                            )
+                        },
+                    )
+                }
                 customs.forEachIndexed { index, custom ->
                     InputChip(
                         selected = true,
