@@ -32,13 +32,17 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import cc.ctkplayground.steamtracker.data.AppKeys
 import cc.ctkplayground.steamtracker.data.CopyResources
 import cc.ctkplayground.steamtracker.data.NetworkMonitor
+import cc.ctkplayground.steamtracker.data.canUse
+import cc.ctkplayground.steamtracker.data.isPending
 import cc.ctkplayground.steamtracker.nav.Routes
 import cc.ctkplayground.steamtracker.ui.auth.AuthViewModel
 import cc.ctkplayground.steamtracker.ui.auth.LinkSteamScreen
 import cc.ctkplayground.steamtracker.ui.auth.LoginScreen
 import cc.ctkplayground.steamtracker.ui.auth.RegisterScreen
+import cc.ctkplayground.steamtracker.ui.components.AppLockedScreen
 import cc.ctkplayground.steamtracker.ui.components.CtkBottomBar
 import cc.ctkplayground.steamtracker.ui.components.LoadingBox
 import cc.ctkplayground.steamtracker.ui.components.MainTab
@@ -189,7 +193,9 @@ private fun SteamTrackerRoot(onReady: () -> Unit) {
 
         // First screen after auth is Ebooks (Steam optional).
         if (current == Routes.Login || current == Routes.Register || current == Routes.Splash) {
-            val next = if (!repository.startedOffline && user.steamId.isNullOrBlank()) {
+            val next = if (!repository.startedOffline && user.steamId.isNullOrBlank() &&
+                user.canUse(AppKeys.Games)
+            ) {
                 Routes.LinkSteam
             } else {
                 Routes.Ebooks
@@ -210,8 +216,10 @@ private fun SteamTrackerRoot(onReady: () -> Unit) {
         }
 
         // Home + Games need Steam. Ebooks / Kits / Settings stay available.
+        // Users without the games app see its locked screen instead of the Steam prompt.
         if (user.steamId.isNullOrBlank() &&
             !Routes.isSteamOptionalTab(current) &&
+            user.canUse(AppKeys.Games) &&
             current != Routes.LinkSteam
         ) {
             navController.navigate(Routes.LinkSteam) {
@@ -223,7 +231,9 @@ private fun SteamTrackerRoot(onReady: () -> Unit) {
 
     fun navigateMainTab(tab: MainTab) {
         val user = authState.user
-        if (tab == MainTab.Games && user?.steamId.isNullOrBlank()) {
+        if (tab == MainTab.Games && user != null && user.canUse(AppKeys.Games) &&
+            user.steamId.isNullOrBlank()
+        ) {
             navController.navigate(Routes.LinkSteam) {
                 launchSingleTop = true
             }
@@ -253,6 +263,33 @@ private fun SteamTrackerRoot(onReady: () -> Unit) {
             keepScreenOn = keepScreenOn,
             onToggleKeepScreenOn = toggleKeepScreenOn,
         )
+    }
+
+    // Pick up apps an admin granted while the app was in the background.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        if (authState.bootstrapped && authState.user != null && !repository.startedOffline) {
+            authViewModel.refreshUser()
+        }
+    }
+
+    /**
+     * Shows the locked screen and returns true when the user may not open `app`; the
+     * caller then returns early. Offline launches skip the check: the cached user may
+     * be stale and the API decides anyway.
+     */
+    @Composable
+    fun showLocked(app: String, withBottomBar: Boolean): Boolean {
+        val user = authState.user
+        if (user == null || repository.startedOffline || user.canUse(app)) return false
+        AppLockedScreen(
+            app = app,
+            pending = user.isPending(app),
+            requesting = authState.requestingApp == app,
+            error = authState.accessError,
+            onRequest = { authViewModel.requestApp(app) },
+            bottomBar = { if (withBottomBar) MainBottomBar() },
+        )
+        return true
     }
 
     if (!authState.bootstrapped) {
@@ -293,6 +330,7 @@ private fun SteamTrackerRoot(onReady: () -> Unit) {
             )
         }
         composable(Routes.Home) {
+            if (showLocked(AppKeys.Games, withBottomBar = false)) return@composable
             val user = authState.user
             if (user == null) {
                 LoadingBox()
@@ -331,6 +369,7 @@ private fun SteamTrackerRoot(onReady: () -> Unit) {
             )
         }
         composable(Routes.Games) {
+            if (showLocked(AppKeys.Games, withBottomBar = true)) return@composable
             val gamesViewModel: GamesViewModel = viewModel(
                 factory = GamesViewModel.factory(repository),
             )
@@ -348,6 +387,7 @@ private fun SteamTrackerRoot(onReady: () -> Unit) {
             route = Routes.GameDetail,
             arguments = listOf(navArgument("appId") { type = NavType.IntType }),
         ) { entry ->
+            if (showLocked(AppKeys.Games, withBottomBar = false)) return@composable
             val appId = entry.arguments?.getInt("appId") ?: return@composable
             val detailViewModel: GameDetailViewModel = viewModel(
                 factory = GameDetailViewModel.factory(appId, repository),
@@ -364,6 +404,7 @@ private fun SteamTrackerRoot(onReady: () -> Unit) {
             )
         }
         composable(Routes.Ebooks) {
+            if (showLocked(AppKeys.Ebooks, withBottomBar = true)) return@composable
             val libraryViewModel: EbookLibraryViewModel = viewModel(
                 factory = EbookLibraryViewModel.factory(app, repository),
             )
@@ -385,6 +426,7 @@ private fun SteamTrackerRoot(onReady: () -> Unit) {
             route = Routes.EbookReader,
             arguments = listOf(navArgument("ebookId") { type = NavType.IntType }),
         ) { entry ->
+            if (showLocked(AppKeys.Ebooks, withBottomBar = false)) return@composable
             val ebookId = entry.arguments?.getInt("ebookId") ?: return@composable
             val readerViewModel: EbookReaderViewModel = viewModel(
                 factory = EbookReaderViewModel.factory(app, ebookId, repository),
@@ -403,6 +445,7 @@ private fun SteamTrackerRoot(onReady: () -> Unit) {
             )
         }
         composable(Routes.Kits) {
+            if (showLocked(AppKeys.Gunpla, withBottomBar = true)) return@composable
             val listViewModel: GunplaListViewModel = viewModel(
                 factory = GunplaListViewModel.factory(app, repository),
             )
@@ -423,6 +466,7 @@ private fun SteamTrackerRoot(onReady: () -> Unit) {
             )
         }
         composable(Routes.Colors) {
+            if (showLocked(AppKeys.Gunpla, withBottomBar = true)) return@composable
             val colorsViewModel: SavedColorsViewModel = viewModel(
                 factory = SavedColorsViewModel.factory(app, repository),
             )
@@ -441,6 +485,7 @@ private fun SteamTrackerRoot(onReady: () -> Unit) {
             route = Routes.KitDetail,
             arguments = listOf(navArgument("kitId") { type = NavType.IntType }),
         ) { entry ->
+            if (showLocked(AppKeys.Gunpla, withBottomBar = false)) return@composable
             val kitId = entry.arguments?.getInt("kitId") ?: return@composable
             val kitViewModel: GunplaKitViewModel = viewModel(
                 factory = GunplaKitViewModel.factory(app, kitId, repository),

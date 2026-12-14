@@ -178,4 +178,14 @@
     <string name="saved_colors_save_failed">บันทึกสีไม่สำเร็จ</string>
     <string name="saved_colors_duplicate">มีสีที่บันทึกชื่อนี้อยู่แล้ว</string>
     <string name="saved_colors_invalid">ชื่อห้ามมี / | , หรือ #</string>
+    <string name="access_request">ขอสิทธิ์ใช้งาน</string>
+    <string name="access_requesting">กำลังส่ง…</string>
+    <string name="access_pending">รออนุมัติ</string>
+    <string name="access_locked_note">ขอให้ admin เปิดแอปนี้ให้คุณ</string>
+    <string name="access_pending_note">ส่งคำขอแล้ว รอ admin อนุมัติ</string>
+    <string name="access_request_failed">ส่งคำขอไม่สำเร็จ</string>
+    <string name="access_app_games">Steam achievements</string>
+    <string name="access_app_ebooks">อีบุ๊ก</string>
+    <string name="access_app_gunpla">กันพลา</string>
+    <string name="access_app_other">แอปนี้</string>
 </resources>

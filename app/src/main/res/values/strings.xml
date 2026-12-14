@@ -178,4 +178,14 @@
     <string name="saved_colors_save_failed">Could not save this color.</string>
     <string name="saved_colors_duplicate">A saved color with this name already exists.</string>
     <string name="saved_colors_invalid">Names cannot contain / | , or #.</string>
+    <string name="access_request">Request access</string>
+    <string name="access_requesting">Sending…</string>
+    <string name="access_pending">Waiting for approval</string>
+    <string name="access_locked_note">Ask an admin to open this app for you.</string>
+    <string name="access_pending_note">Request sent. An admin will review it.</string>
+    <string name="access_request_failed">Could not send the request.</string>
+    <string name="access_app_games">Steam achievements</string>
+    <string name="access_app_ebooks">E-books</string>
+    <string name="access_app_gunpla">Gunpla</string>
+    <string name="access_app_other">This app</string>
 </resources>

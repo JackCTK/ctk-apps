@@ -21,6 +21,9 @@ data class AuthUiState(
     val error: String? = null,
     val user: AuthUser? = null,
     val bootstrapped: Boolean = false,
+    /** App key whose access request is being sent. */
+    val requestingApp: String? = null,
+    val accessError: String? = null,
 )
 
 class AuthViewModel(
@@ -82,6 +85,35 @@ class AuthViewModel(
                 _state.update {
                     it.copy(loading = false, error = e.message ?: "Failed to link Steam")
                 }
+            }
+        }
+    }
+
+    /** Asks an admin for access to `app`; the locked screen then shows "Waiting for approval". */
+    fun requestApp(app: String) {
+        if (_state.value.requestingApp != null) return
+        viewModelScope.launch {
+            _state.update { it.copy(requestingApp = app, accessError = null) }
+            try {
+                val user = repository.requestAppAccess(app)
+                _state.update { it.copy(requestingApp = null, user = user) }
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                val message = (e as? ApiException)?.readableServerMessage()
+                    ?: getApplication<Application>().resources.getString(R.string.access_request_failed)
+                _state.update { it.copy(requestingApp = null, accessError = message) }
+            }
+        }
+    }
+
+    /** Reloads the user to pick up apps an admin granted; keeps the current user when offline. */
+    fun refreshUser() {
+        viewModelScope.launch {
+            try {
+                val user = repository.refreshUser()
+                _state.update { it.copy(user = user) }
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
             }
         }
     }

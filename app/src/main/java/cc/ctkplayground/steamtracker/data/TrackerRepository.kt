@@ -62,6 +62,19 @@ class TrackerRepository(
         client.updateCachedToken(null)
     }
 
+    /** Asks an admin for `app`, then reloads the user so the app shows as pending. */
+    suspend fun requestAppAccess(app: String): AuthUser {
+        client.call { requestAppAccess(AccessRequestBody(app)) }
+        return refreshUser()
+    }
+
+    /** Reloads the signed-in user, e.g. to pick up apps an admin granted. */
+    suspend fun refreshUser(): AuthUser {
+        val user = client.call { me() }
+        tokenStore.setUser(user)
+        return user
+    }
+
     suspend fun linkSteam(steamId: String): AuthUser {
         val user = client.call { linkSteamId(SteamIdBody(steamId)).user }
         tokenStore.setUser(user)
