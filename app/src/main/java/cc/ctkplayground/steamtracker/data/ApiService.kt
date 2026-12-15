@@ -19,6 +19,9 @@ interface ApiService {
     @GET("auth/me")
     suspend fun me(): AuthUser
 
+    @POST("access/requests")
+    suspend fun requestAppAccess(@Body body: AccessRequestBody): AccessRequestResponse
+
     @POST("auth/steam-id")
     suspend fun linkSteamId(@Body body: SteamIdBody): AuthUserResponse
 

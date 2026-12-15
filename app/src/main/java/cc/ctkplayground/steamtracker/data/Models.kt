@@ -24,6 +24,39 @@ data class AuthUser(
     @ProtoNumber(4) val personaName: String = "",
     @ProtoNumber(5) val avatarUrl: String = "",
     @ProtoNumber(6) val config: UserConfig = UserConfig(),
+    @ProtoNumber(7) val role: String = "user",
+    /** App keys this user can open (every app for admins). */
+    @ProtoNumber(8) val apps: List<String> = emptyList(),
+    /** App keys requested and waiting for an admin. */
+    @ProtoNumber(9) val pendingApps: List<String> = emptyList(),
+)
+
+/** App keys behind per-user access (see the API's platform/access/apps.ts). */
+object AppKeys {
+    const val Games = "games"
+    const val Ebooks = "ebooks"
+    const val Gunpla = "gunpla"
+}
+
+fun AuthUser.canUse(app: String): Boolean = role == "admin" || app in apps
+
+fun AuthUser.isPending(app: String): Boolean = !canUse(app) && app in pendingApps
+
+@Serializable
+data class AccessRequestBody(
+    val app: String,
+)
+
+@Serializable
+data class AccessRequest(
+    @ProtoNumber(1) val id: Int = 0,
+    @ProtoNumber(5) val app: String = "",
+    @ProtoNumber(6) val status: String = "pending",
+)
+
+@Serializable
+data class AccessRequestResponse(
+    @ProtoNumber(1) val request: AccessRequest = AccessRequest(),
 )
 
 @Serializable
