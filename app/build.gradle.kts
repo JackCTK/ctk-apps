@@ -34,7 +34,7 @@ android {
         buildConfigField("String", "API_BASE_URL", "\"$apiBaseUrl\"")
     }
 
-    // Stable release key. CI passes these via env (from GitHub Secrets). Without them
+    // Stable release key (the release workflow refuses to run without it). CI passes these via env (from GitHub Secrets). Without them
     // (local dev), release falls back to the debug key so `assembleRelease` still works.
     val releaseKeystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
     signingConfigs {

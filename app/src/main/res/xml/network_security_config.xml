@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Allow cleartext for local API during development (emulator / LAN). -->
+<!--
+  Release builds talk HTTPS only, so a token can never be sent in the clear (for example
+  over public Wi-Fi). Debug builds override this file (src/debug/res/xml) to allow the
+  local API on the emulator or LAN.
+-->
 <network-security-config>
-    <base-config cleartextTrafficPermitted="true" />
+    <base-config cleartextTrafficPermitted="false" />
 </network-security-config>
