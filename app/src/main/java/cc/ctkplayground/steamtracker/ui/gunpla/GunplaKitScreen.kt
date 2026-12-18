@@ -12,11 +12,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Lightbulb
@@ -44,6 +46,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -880,16 +884,52 @@ private fun SummaryTab(
         )
     }
 
+    var hideDone by remember { mutableStateOf(false) }
+    val visible = if (hideDone) blocks.filterNot { it.section.isComplete } else blocks
+
     Text(stringResource(R.string.gunpla_summary_hint), color = colors.mist, style = CtkTypography.bodyMedium)
-    blocks.forEach { block ->
+    if (blocks.isNotEmpty()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(checked = hideDone, onCheckedChange = { hideDone = it })
+            Text(stringResource(R.string.gunpla_summary_hide_done), color = colors.ink)
+        }
+    }
+    if (blocks.isNotEmpty() && visible.isEmpty()) {
+        Text(stringResource(R.string.gunpla_summary_all_done), color = colors.mist)
+    }
+    visible.forEach { block ->
+        val section = block.section
         CtkPanel(padding = CtkPanelPadding.Md) {
             Row(
                 Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Column(Modifier.weight(1f)) {
-                    Text(block.section.name, fontWeight = FontWeight.Bold, color = colors.ink)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (section.isComplete) {
+                            Icon(
+                                Icons.Filled.CheckCircle,
+                                contentDescription = null,
+                                tint = SummaryDoneColor,
+                                modifier = Modifier.padding(end = 4.dp).size(18.dp),
+                            )
+                        }
+                        Text(section.name, fontWeight = FontWeight.Bold, color = colors.ink)
+                    }
+                    if (section.partCount > 0) {
+                        Text(
+                            if (section.isComplete) stringResource(R.string.gunpla_summary_done)
+                            else stringResource(R.string.gunpla_summary_cut_count, section.cutCount, section.partCount),
+                            fontWeight = FontWeight.SemiBold,
+                            style = CtkTypography.bodySmall,
+                            color = if (section.isComplete) SummaryDoneColor else colors.ink,
+                        )
+                        LinearProgressIndicator(
+                            progress = { section.cutCount.toFloat() / section.partCount },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
                     Text(
                         if (block.runners.isEmpty()) {
                             stringResource(R.string.gunpla_summary_empty_section)
@@ -925,6 +965,7 @@ private fun SummarySectionBody(
         return
     }
     block.runners.forEach { runner ->
+        val runnerCut = runner.parts.count { it.isCut }
         Row(verticalAlignment = Alignment.Top) {
             Checkbox(
                 checked = runner.allCut,
@@ -943,6 +984,13 @@ private fun SummarySectionBody(
                     fontWeight = FontWeight.SemiBold,
                     color = colors.ink,
                 )
+                Text(
+                    if (runner.allCut) stringResource(R.string.gunpla_summary_done)
+                    else stringResource(R.string.gunpla_summary_cut_count, runnerCut, runner.parts.size),
+                    style = CtkTypography.bodySmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (runner.allCut) SummaryDoneColor else colors.mist,
+                )
                 if (runner.colors.isNotBlank()) {
                     RunnerColorDots(runner.colors)
                 }
@@ -953,10 +1001,13 @@ private fun SummarySectionBody(
                                 checked = part.isCut,
                                 onCheckedChange = { onSetPartCut(part.id, it) },
                             )
+                            // Cut numbers are struck through and muted so what is
+                            // left to cut stands out at a glance.
                             Text(
-                                stringResource(R.string.gunpla_summary_part_cut, part.partNumber),
-                                color = colors.ink,
+                                part.partNumber,
+                                color = if (part.isCut) colors.mist else colors.ink,
                                 style = CtkTypography.bodySmall,
+                                textDecoration = if (part.isCut) TextDecoration.LineThrough else null,
                             )
                         }
                     }
@@ -965,3 +1016,6 @@ private fun SummarySectionBody(
         }
     }
 }
+
+/** Green for "every part cut", matching the web Summary tab. */
+private val SummaryDoneColor = Color(0xFF1F9D63)

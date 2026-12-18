@@ -140,6 +140,10 @@
     <string name="gunpla_summary_hint">กดดูแต่ละส่วนเพื่อติ๊กแผงทั้งแผง หรือติ๊กแต่ละเลขเมื่อตัดชิ้นนั้นแล้ว</string>
     <string name="gunpla_summary_part_cut">เลข %1$s ตัดแล้ว</string>
     <string name="gunpla_summary_empty_section">ส่วนนี้ยังไม่ได้ผูกชิ้น</string>
+    <string name="gunpla_summary_hide_done">ซ่อนส่วนที่ตัดครบแล้ว</string>
+    <string name="gunpla_summary_all_done">ทุกส่วนตัดครบแล้ว</string>
+    <string name="gunpla_summary_done">ตัดครบแล้ว</string>
+    <string name="gunpla_summary_cut_count">ตัดแล้ว %1$d/%2$d</string>
     <string name="gunpla_section_head">หัว</string>
     <string name="gunpla_section_torso">ลำตัว</string>
     <string name="gunpla_section_left_arm">แขนซ้าย</string>
