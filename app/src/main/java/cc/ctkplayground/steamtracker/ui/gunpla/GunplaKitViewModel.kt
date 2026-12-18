@@ -23,9 +23,21 @@ enum class SectionStep { List, PickRunner, Link }
 
 data class SummaryPartCheck(
     val id: Int,
+    /** Part number, with the plate in brackets on a multi-plate runner: "5 (2)". */
     val partNumber: String,
     val isCut: Boolean,
 )
+
+/** Orders parts by number (numeric first), then by plate: A-5 (1), A-5 (2), A-6 (1). */
+val gunplaPartOrder: Comparator<GunplaPart> = compareBy(
+    { it.partNumber.toIntOrNull() ?: Int.MAX_VALUE },
+    { it.partNumber },
+    { it.plateIndex },
+)
+
+/** Part number as shown beside a runner code; a ×2 runner adds the plate: "5 (2)". */
+fun GunplaPart.numberWithPlate(plateCount: Int): String =
+    if (plateCount > 1) "$partNumber ($plateIndex)" else partNumber
 
 data class SummaryRunnerRow(
     val runnerId: Int,
@@ -392,14 +404,15 @@ class GunplaKitViewModel(
                     val first = parts.first()
                     val runner = kit.runners.find { it.id == runnerId }
                     val cutCount = parts.count { it.isCut }
+                    val plateCount = runner?.plateCount ?: 1
                     SummaryRunnerRow(
                         runnerId = runnerId,
                         code = first.runnerCode,
                         colors = first.runnerColors,
-                        plateCount = runner?.plateCount ?: 1,
+                        plateCount = plateCount,
                         parts = parts
-                            .sortedWith(compareBy({ it.partNumber.toIntOrNull() ?: Int.MAX_VALUE }, { it.partNumber }))
-                            .map { SummaryPartCheck(it.id, it.partNumber, it.isCut) },
+                            .sortedWith(gunplaPartOrder)
+                            .map { SummaryPartCheck(it.id, it.numberWithPlate(plateCount), it.isCut) },
                         allCut = parts.isNotEmpty() && cutCount == parts.size,
                         someCut = cutCount > 0 && cutCount < parts.size,
                     )
