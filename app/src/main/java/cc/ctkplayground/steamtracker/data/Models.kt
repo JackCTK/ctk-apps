@@ -318,6 +318,8 @@ data class GunplaPart(
     @ProtoNumber(10) val isCut: Boolean = false,
     @ProtoNumber(11) val cutAt: String? = null,
     @ProtoNumber(12) val createdAt: String? = null,
+    /** Physical plate (1…runner plateCount); a ×2 runner has A-5 (1) and A-5 (2). */
+    @ProtoNumber(13) val plateIndex: Int = 1,
 )
 
 @Serializable

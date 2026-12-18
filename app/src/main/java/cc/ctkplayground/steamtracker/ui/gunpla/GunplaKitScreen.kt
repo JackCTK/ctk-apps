@@ -796,13 +796,12 @@ private fun SectionsTab(
             )
             val linkParts = kit.parts
                 .filter { it.runnerId == state.linkRunnerId }
-                .sortedWith(
-                    compareBy(
-                        { it.partNumber.toIntOrNull() ?: Int.MAX_VALUE },
-                        { it.partNumber },
-                    ),
-                )
-            val remaining = linkParts.count { !it.sectionIds.contains(active.id) }
+                .sortedWith(gunplaPartOrder)
+            // Link-all takes one plate copy per part number, so count numbers
+            // that have no copy in this section yet.
+            val remaining = linkParts
+                .groupBy { it.partNumber }
+                .count { (_, copies) -> copies.none { it.sectionIds.contains(active.id) } }
             Button(
                 onClick = onLinkAllEmpty,
                 enabled = !state.busy && remaining > 0,
