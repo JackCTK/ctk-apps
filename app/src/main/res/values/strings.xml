@@ -140,6 +140,10 @@
     <string name="gunpla_summary_hint">Open a section to tick a runner, or tick each number when that piece is cut.</string>
     <string name="gunpla_summary_part_cut">%1$s cut</string>
     <string name="gunpla_summary_empty_section">No parts linked to this section yet.</string>
+    <string name="gunpla_summary_hide_done">Hide fully cut sections</string>
+    <string name="gunpla_summary_all_done">Every section is fully cut.</string>
+    <string name="gunpla_summary_done">All cut</string>
+    <string name="gunpla_summary_cut_count">%1$d/%2$d cut</string>
     <string name="gunpla_section_head">Head</string>
     <string name="gunpla_section_torso">Torso</string>
     <string name="gunpla_section_left_arm">Left arm</string>
