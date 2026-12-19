@@ -480,6 +480,11 @@ data class GunplaSectionMutationResponse(
 )
 
 @Serializable
+data class GunplaSectionOrderBody(
+    val sectionIds: List<Int>,
+)
+
+@Serializable
 data class GunplaLinkEmptyBody(
     val runnerId: Int,
 )

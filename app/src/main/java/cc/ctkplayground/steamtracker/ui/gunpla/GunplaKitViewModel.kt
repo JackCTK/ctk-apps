@@ -72,6 +72,10 @@ data class GunplaKitUiState(
     val duplicateSection: GunplaSection? = null,
     val duplicateName: String = "",
     val deleteSection: GunplaSection? = null,
+    val renameSection: GunplaSection? = null,
+    val renameName: String = "",
+    /** True while the section list is in reorder mode (drag or ▲▼, then save). */
+    val reorderingSections: Boolean = false,
     /** Colors this account saved for runners, shown in the color picker. */
     val savedColors: List<GunplaSavedColor> = emptyList(),
     /** Runners using each preset color id, for ordering the picker's dropdown. */
@@ -162,6 +166,7 @@ class GunplaKitViewModel(
             it.copy(
                 tab = tab,
                 sectionStep = if (tab != KitTab.Sections) SectionStep.List else it.sectionStep,
+                reorderingSections = if (tab != KitTab.Sections) false else it.reorderingSections,
             )
         }
     }
@@ -299,12 +304,6 @@ class GunplaKitViewModel(
         )
     }
 
-    fun linkAllEmpty() {
-        val sectionId = _state.value.activeSectionId ?: return
-        val runnerId = _state.value.linkRunnerId ?: return
-        mutate { repository.linkGunplaEmptyParts(sectionId, runnerId) }
-    }
-
     fun setPartCut(partId: Int, isCut: Boolean) {
         val part = _state.value.kit?.parts?.find { it.id == partId } ?: return
         if (part.isCut == isCut) return
@@ -367,6 +366,58 @@ class GunplaKitViewModel(
                 )
             }
             kit
+        }
+    }
+
+    fun openRename(section: GunplaSection) {
+        _state.update { it.copy(renameSection = section, renameName = section.name) }
+    }
+
+    fun closeRename() {
+        _state.update { it.copy(renameSection = null, renameName = "") }
+    }
+
+    fun onRenameName(value: String) = _state.update { it.copy(renameName = value) }
+
+    fun confirmRename() {
+        val section = _state.value.renameSection ?: return
+        val name = _state.value.renameName.trim()
+        if (name.isEmpty()) {
+            _state.update {
+                it.copy(error = getApplication<Application>().getString(R.string.gunpla_enter_section_name))
+            }
+            return
+        }
+        if (name == section.name) {
+            closeRename()
+            return
+        }
+        mutate {
+            val kit = repository.renameGunplaSection(section.id, name)
+            _state.update { it.copy(renameSection = null, renameName = "") }
+            kit
+        }
+    }
+
+    fun startReorderSections() {
+        _state.update { it.copy(reorderingSections = true, error = null) }
+    }
+
+    fun cancelReorderSections() {
+        _state.update { it.copy(reorderingSections = false, error = null) }
+    }
+
+    /** Save the new order. An unchanged order just leaves reorder mode. */
+    fun saveSectionOrder(sectionIds: List<Int>) {
+        val kit = _state.value.kit ?: return
+        if (sectionIds == kit.sections.map { it.id }) {
+            cancelReorderSections()
+            return
+        }
+        mutate {
+            val updated = repository.reorderGunplaSections(kitId, sectionIds)
+            _state.update { it.copy(reorderingSections = false) }
+            updated
         }
     }
 

@@ -122,6 +122,12 @@
     <string name="gunpla_enter_runner_code">Enter a runner code</string>
     <string name="gunpla_runner_with_plates">%1$s ×%2$d</string>
     <string name="gunpla_runner_part_stats">%1$d pcs · %2$d linked</string>
+    <string name="gunpla_rename_section">Rename section</string>
+    <string name="gunpla_reorder_sections">Reorder</string>
+    <string name="gunpla_reorder_hint">Drag ⠿ or tap ▲ ▼, then Save.</string>
+    <string name="gunpla_reorder_drag">Drag %1$s</string>
+    <string name="gunpla_move_up">Move %1$s up</string>
+    <string name="gunpla_move_down">Move %1$s down</string>
     <string name="gunpla_sections_hint">Open a section to pick a runner and tick parts. Duplicate to share parts (e.g. L/R arm).</string>
     <string name="gunpla_section_name">Section name</string>
     <string name="gunpla_enter_section_name">Enter a section name</string>
@@ -131,7 +137,6 @@
     <string name="gunpla_choose_runner">Choose a runner</string>
     <string name="gunpla_choose_runner_hint">One plate at a time. You’ll return here to pick the next.</string>
     <string name="gunpla_need_runners_first">Add a runner first on the Runners tab.</string>
-    <string name="gunpla_link_all_empty">Link remaining on this plate (%1$d)</string>
     <string name="gunpla_done_pick_another">Done — pick another runner</string>
     <string name="gunpla_duplicate_section">Duplicate section</string>
     <string name="gunpla_duplicate_section_body">Copy memberships from “%1$s”. Rename the new section (e.g. Left arm → Right arm).</string>
@@ -140,7 +145,10 @@
     <string name="gunpla_summary_hint">Open a section to tick a runner, or tick each number when that piece is cut.</string>
     <string name="gunpla_summary_part_cut">%1$s cut</string>
     <string name="gunpla_summary_empty_section">No parts linked to this section yet.</string>
-    <string name="gunpla_summary_hide_done">Hide fully cut sections</string>
+    <string name="gunpla_group_open">Not done (%1$d)</string>
+    <string name="gunpla_group_done">Done (%1$d)</string>
+    <string name="gunpla_group_show">Show</string>
+    <string name="gunpla_group_hide">Hide</string>
     <string name="gunpla_summary_all_done">Every section is fully cut.</string>
     <string name="gunpla_summary_done">All cut</string>
     <string name="gunpla_summary_cut_count">%1$d/%2$d cut</string>
