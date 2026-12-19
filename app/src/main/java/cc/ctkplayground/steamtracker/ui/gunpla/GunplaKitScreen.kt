@@ -496,7 +496,6 @@ private fun RunnersTab(
 ) {
     val colors = CtkTheme.colors
     var showAdd by remember { mutableStateOf(false) }
-    var showDone by rememberSaveable { mutableStateOf(false) }
     // Set once the user taps Add, so empty required fields only show their error after a submit.
     var submitted by remember(showAdd) { mutableStateOf(false) }
     val codeFocus = remember { FocusRequester() }
@@ -776,6 +775,7 @@ private fun SectionsTab(
     val colors = CtkTheme.colors
     val active = kit.sections.find { it.id == state.activeSectionId }
     var showAdd by remember { mutableStateOf(false) }
+    var showDone by rememberSaveable { mutableStateOf(false) }
 
     if (showAdd) {
         AlertDialog(
