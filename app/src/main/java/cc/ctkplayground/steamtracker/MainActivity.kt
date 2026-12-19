@@ -515,7 +515,6 @@ private fun SteamTrackerRoot(onReady: () -> Unit) {
                 onPickRunner = kitViewModel::pickRunnerForLink,
                 onBackToPickRunner = kitViewModel::backToPickRunner,
                 onSetPartLinked = kitViewModel::setPartLinked,
-                onLinkAllEmpty = kitViewModel::linkAllEmpty,
                 onSetPartCut = kitViewModel::setPartCut,
                 onSetSectionRunnerCut = kitViewModel::setSectionRunnerCut,
                 onOpenDuplicate = kitViewModel::openDuplicate,

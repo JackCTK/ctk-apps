@@ -137,7 +137,6 @@
     <string name="gunpla_choose_runner">เลือกแผง</string>
     <string name="gunpla_choose_runner_hint">ทีละแผ่น เมื่อจบจะกลับมาเลือกแผ่นถัดไป</string>
     <string name="gunpla_need_runners_first">เพิ่มแผงก่อนในแท็บแผง</string>
-    <string name="gunpla_link_all_empty">ผูกชิ้นที่ยังไม่อยู่ในส่วนนี้ทั้งแผ่น (%1$d)</string>
     <string name="gunpla_done_pick_another">เสร็จ — เลือกแผงอื่น</string>
     <string name="gunpla_duplicate_section">ทำสำเนาส่วน</string>
     <string name="gunpla_duplicate_section_body">คัดลอกการผูกชิ้นจาก “%1$s” — แก้ชื่อส่วนใหม่ได้ (เช่น แขนซ้าย → แขนขวา)</string>
@@ -146,7 +145,10 @@
     <string name="gunpla_summary_hint">กดดูแต่ละส่วนเพื่อติ๊กแผงทั้งแผง หรือติ๊กแต่ละเลขเมื่อตัดชิ้นนั้นแล้ว</string>
     <string name="gunpla_summary_part_cut">เลข %1$s ตัดแล้ว</string>
     <string name="gunpla_summary_empty_section">ส่วนนี้ยังไม่ได้ผูกชิ้น</string>
-    <string name="gunpla_summary_hide_done">ซ่อนส่วนที่ตัดครบแล้ว</string>
+    <string name="gunpla_group_open">ยังไม่เสร็จ (%1$d)</string>
+    <string name="gunpla_group_done">เสร็จแล้ว (%1$d)</string>
+    <string name="gunpla_group_show">แสดง</string>
+    <string name="gunpla_group_hide">ซ่อน</string>
     <string name="gunpla_summary_all_done">ทุกส่วนตัดครบแล้ว</string>
     <string name="gunpla_summary_done">ตัดครบแล้ว</string>
     <string name="gunpla_summary_cut_count">ตัดแล้ว %1$d/%2$d</string>

@@ -304,12 +304,6 @@ class GunplaKitViewModel(
         )
     }
 
-    fun linkAllEmpty() {
-        val sectionId = _state.value.activeSectionId ?: return
-        val runnerId = _state.value.linkRunnerId ?: return
-        mutate { repository.linkGunplaEmptyParts(sectionId, runnerId) }
-    }
-
     fun setPartCut(partId: Int, isCut: Boolean) {
         val part = _state.value.kit?.parts?.find { it.id == partId } ?: return
         if (part.isCut == isCut) return
