@@ -70,6 +70,22 @@ import cc.ctkplayground.steamtracker.ui.components.ErrorText
 import cc.ctkplayground.steamtracker.ui.components.LoadingBox
 import cc.ctkplayground.steamtracker.ui.theme.CtkTheme
 import cc.ctkplayground.steamtracker.ui.theme.CtkTypography
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.material.icons.filled.DragHandle
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.SwapVert
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.zIndex
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextAlign
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -106,6 +122,9 @@ fun GunplaKitScreen(
     onRequestDeleteSection: (GunplaSection) -> Unit,
     onCancelDeleteSection: () -> Unit,
     onConfirmDeleteSection: () -> Unit,
+    onStartReorderSections: () -> Unit,
+    onCancelReorderSections: () -> Unit,
+    onSaveSectionOrder: (List<Int>) -> Unit,
     keepScreenOn: Boolean,
     onToggleKeepScreenOn: () -> Unit,
 ) {
@@ -287,6 +306,9 @@ fun GunplaKitScreen(
                                 onLinkAllEmpty = onLinkAllEmpty,
                                 onOpenDuplicate = onOpenDuplicate,
                                 onRequestDeleteSection = onRequestDeleteSection,
+                                onStartReorder = onStartReorderSections,
+                                onCancelReorder = onCancelReorderSections,
+                                onSaveOrder = onSaveSectionOrder,
                             )
                             KitTab.Summary -> SummaryTab(
                                 blocks = summaryBlocks,
@@ -666,6 +688,9 @@ private fun SectionsTab(
     onLinkAllEmpty: () -> Unit,
     onOpenDuplicate: (GunplaSection) -> Unit,
     onRequestDeleteSection: (GunplaSection) -> Unit,
+    onStartReorder: () -> Unit,
+    onCancelReorder: () -> Unit,
+    onSaveOrder: (List<Int>) -> Unit,
 ) {
     val colors = CtkTheme.colors
     val active = kit.sections.find { it.id == state.activeSectionId }
@@ -706,15 +731,30 @@ private fun SectionsTab(
     }
 
     when (state.sectionStep) {
-        SectionStep.List -> {
+        SectionStep.List -> if (state.reorderingSections) {
+            SectionReorderList(
+                sections = kit.sections,
+                busy = state.busy,
+                onCancel = onCancelReorder,
+                onSave = onSaveOrder,
+            )
+        } else {
             Text(stringResource(R.string.gunpla_sections_hint), color = colors.mist, style = CtkTypography.bodyMedium)
-            Button(
-                onClick = { showAdd = true },
-                enabled = !state.busy,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Icon(Icons.Default.Add, contentDescription = null)
-                Text(stringResource(R.string.gunpla_add_section), Modifier.padding(start = 4.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = { showAdd = true },
+                    enabled = !state.busy,
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Icon(Icons.Default.Add, contentDescription = null)
+                    Text(stringResource(R.string.gunpla_add_section), Modifier.padding(start = 4.dp))
+                }
+                if (kit.sections.size > 1) {
+                    OutlinedButton(onClick = onStartReorder, enabled = !state.busy) {
+                        Icon(Icons.Default.SwapVert, contentDescription = null)
+                        Text(stringResource(R.string.gunpla_reorder_sections), Modifier.padding(start = 4.dp))
+                    }
+                }
             }
             kit.sections.forEach { section ->
                 CtkPanel(padding = CtkPanelPadding.Md) {
@@ -1019,3 +1059,134 @@ private fun SummarySectionBody(
 
 /** Green for "every part cut", matching the web Summary tab. */
 private val SummaryDoneColor = Color(0xFF1F9D63)
+
+/**
+ * Reorder mode for the section list: drag a card by its handle, or tap ▲/▼.
+ * The order stays local until Save, so one request writes the whole list.
+ */
+@Composable
+private fun SectionReorderList(
+    sections: List<GunplaSection>,
+    busy: Boolean,
+    onCancel: () -> Unit,
+    onSave: (List<Int>) -> Unit,
+) {
+    val colors = CtkTheme.colors
+    // A section added or removed elsewhere resets the draft to the server order.
+    val orderState = rememberSaveable(sections.map { it.id }.sorted()) {
+        mutableStateOf(sections.map { it.id })
+    }
+    var order by orderState
+    val byId = sections.associateBy { it.id }
+    val heights = remember { mutableStateMapOf<Int, Int>() }
+    var draggingId by remember { mutableStateOf<Int?>(null) }
+    var dragOffset by remember { mutableFloatStateOf(0f) }
+    val gapPx = with(LocalDensity.current) { 8.dp.toPx() }
+
+    fun move(from: Int, to: Int) {
+        if (from == to || from !in order.indices || to !in order.indices) return
+        order = order.toMutableList().apply { add(to, removeAt(from)) }
+    }
+
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        TextButton(onClick = onCancel, enabled = !busy) {
+            Text(stringResource(R.string.action_cancel))
+        }
+        Text(
+            stringResource(R.string.gunpla_reorder_sections),
+            Modifier.weight(1f),
+            fontWeight = FontWeight.Bold,
+            color = colors.ink,
+            textAlign = TextAlign.Center,
+        )
+        TextButton(onClick = { onSave(order) }, enabled = !busy) {
+            Text(stringResource(R.string.action_save))
+        }
+    }
+    Text(stringResource(R.string.gunpla_reorder_hint), color = colors.mist, style = CtkTypography.bodyMedium)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        order.forEachIndexed { index, id ->
+            val section = byId[id] ?: return@forEachIndexed
+            key(id) {
+                val dragging = draggingId == id
+                CtkPanel(
+                    padding = CtkPanelPadding.Sm,
+                    modifier = Modifier
+                        .zIndex(if (dragging) 1f else 0f)
+                        .graphicsLayer {
+                            translationY = if (dragging) dragOffset else 0f
+                            shadowElevation = if (dragging) 12f else 0f
+                        }
+                        .onSizeChanged { heights[id] = it.height },
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            Icons.Default.DragHandle,
+                            contentDescription = stringResource(R.string.gunpla_reorder_drag, section.name),
+                            tint = if (dragging) colors.games else colors.inkSoft,
+                            modifier = Modifier
+                                .size(40.dp)
+                                .padding(8.dp)
+                                .pointerInput(id, orderState) {
+                                    detectDragGestures(
+                                        onDragStart = {
+                                            draggingId = id
+                                            dragOffset = 0f
+                                        },
+                                        onDragEnd = {
+                                            draggingId = null
+                                            dragOffset = 0f
+                                        },
+                                        onDragCancel = {
+                                            draggingId = null
+                                            dragOffset = 0f
+                                        },
+                                        onDrag = { change, amount ->
+                                            change.consume()
+                                            dragOffset += amount.y
+                                            // Swap with a neighbour once the card passes half of it.
+                                            val at = order.indexOf(id)
+                                            if (dragOffset > 0 && at < order.lastIndex) {
+                                                val step = (heights[order[at + 1]] ?: 0) + gapPx
+                                                if (dragOffset > step / 2) {
+                                                    move(at, at + 1)
+                                                    dragOffset -= step
+                                                }
+                                            } else if (dragOffset < 0 && at > 0) {
+                                                val step = (heights[order[at - 1]] ?: 0) + gapPx
+                                                if (-dragOffset > step / 2) {
+                                                    move(at, at - 1)
+                                                    dragOffset += step
+                                                }
+                                            }
+                                        },
+                                    )
+                                },
+                        )
+                        Text(
+                            section.name,
+                            Modifier.weight(1f),
+                            fontWeight = FontWeight.Bold,
+                            color = colors.ink,
+                        )
+                        IconButton(onClick = { move(index, index - 1) }, enabled = !busy && index > 0) {
+                            Icon(
+                                Icons.Default.KeyboardArrowUp,
+                                contentDescription = stringResource(R.string.gunpla_move_up, section.name),
+                            )
+                        }
+                        IconButton(
+                            onClick = { move(index, index + 1) },
+                            enabled = !busy && index < order.lastIndex,
+                        ) {
+                            Icon(
+                                Icons.Default.KeyboardArrowDown,
+                                contentDescription = stringResource(R.string.gunpla_move_down, section.name),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

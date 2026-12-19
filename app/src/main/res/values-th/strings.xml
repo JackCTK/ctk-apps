@@ -122,6 +122,11 @@
     <string name="gunpla_enter_runner_code">ใส่รหัสแผง</string>
     <string name="gunpla_runner_with_plates">%1$s ×%2$d</string>
     <string name="gunpla_runner_part_stats">%1$d ชิ้น · ผูกแล้ว %2$d</string>
+    <string name="gunpla_reorder_sections">จัดลำดับ</string>
+    <string name="gunpla_reorder_hint">ลาก ⠿ หรือกด ▲ ▼ แล้วกดบันทึก</string>
+    <string name="gunpla_reorder_drag">ลาก %1$s</string>
+    <string name="gunpla_move_up">เลื่อน %1$s ขึ้น</string>
+    <string name="gunpla_move_down">เลื่อน %1$s ลง</string>
     <string name="gunpla_sections_hint">เปิดส่วนเพื่อเลือกแผงแล้วติ๊กชิ้น — กดทำสำเนาเพื่อใช้ชิ้นชุดเดียวกัน (เช่น แขนซ้าย/ขวา)</string>
     <string name="gunpla_section_name">ชื่อส่วน</string>
     <string name="gunpla_enter_section_name">ใส่ชื่อส่วน</string>

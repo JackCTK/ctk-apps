@@ -72,6 +72,8 @@ data class GunplaKitUiState(
     val duplicateSection: GunplaSection? = null,
     val duplicateName: String = "",
     val deleteSection: GunplaSection? = null,
+    /** True while the section list is in reorder mode (drag or ▲▼, then save). */
+    val reorderingSections: Boolean = false,
     /** Colors this account saved for runners, shown in the color picker. */
     val savedColors: List<GunplaSavedColor> = emptyList(),
     /** Runners using each preset color id, for ordering the picker's dropdown. */
@@ -162,6 +164,7 @@ class GunplaKitViewModel(
             it.copy(
                 tab = tab,
                 sectionStep = if (tab != KitTab.Sections) SectionStep.List else it.sectionStep,
+                reorderingSections = if (tab != KitTab.Sections) false else it.reorderingSections,
             )
         }
     }
@@ -367,6 +370,28 @@ class GunplaKitViewModel(
                 )
             }
             kit
+        }
+    }
+
+    fun startReorderSections() {
+        _state.update { it.copy(reorderingSections = true, error = null) }
+    }
+
+    fun cancelReorderSections() {
+        _state.update { it.copy(reorderingSections = false, error = null) }
+    }
+
+    /** Save the new order. An unchanged order just leaves reorder mode. */
+    fun saveSectionOrder(sectionIds: List<Int>) {
+        val kit = _state.value.kit ?: return
+        if (sectionIds == kit.sections.map { it.id }) {
+            cancelReorderSections()
+            return
+        }
+        mutate {
+            val updated = repository.reorderGunplaSections(kitId, sectionIds)
+            _state.update { it.copy(reorderingSections = false) }
+            updated
         }
     }
 

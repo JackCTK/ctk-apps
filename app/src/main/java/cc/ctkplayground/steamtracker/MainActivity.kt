@@ -525,6 +525,9 @@ private fun SteamTrackerRoot(onReady: () -> Unit) {
                 onRequestDeleteSection = kitViewModel::requestDeleteSection,
                 onCancelDeleteSection = kitViewModel::cancelDeleteSection,
                 onConfirmDeleteSection = kitViewModel::confirmDeleteSection,
+                onStartReorderSections = kitViewModel::startReorderSections,
+                onCancelReorderSections = kitViewModel::cancelReorderSections,
+                onSaveSectionOrder = kitViewModel::saveSectionOrder,
                 keepScreenOn = keepScreenOn,
                 onToggleKeepScreenOn = toggleKeepScreenOn,
             )

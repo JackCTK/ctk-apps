@@ -6,6 +6,7 @@ import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.PATCH
 import retrofit2.http.POST
+import retrofit2.http.PUT
 import retrofit2.http.Path
 import retrofit2.http.Query
 
@@ -151,6 +152,12 @@ interface ApiService {
         @Path("id") kitId: Int,
         @Body body: GunplaSectionCreateBody,
     ): GunplaSectionMutationResponse
+
+    @PUT("gunpla/kits/{id}/sections/order")
+    suspend fun reorderGunplaSections(
+        @Path("id") kitId: Int,
+        @Body body: GunplaSectionOrderBody,
+    ): GunplaKitResponse
 
     @POST("gunpla/sections/{id}/duplicate")
     suspend fun duplicateGunplaSection(
