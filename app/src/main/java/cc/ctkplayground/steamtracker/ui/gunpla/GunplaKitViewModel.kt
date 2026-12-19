@@ -72,6 +72,8 @@ data class GunplaKitUiState(
     val duplicateSection: GunplaSection? = null,
     val duplicateName: String = "",
     val deleteSection: GunplaSection? = null,
+    val renameSection: GunplaSection? = null,
+    val renameName: String = "",
     /** True while the section list is in reorder mode (drag or ▲▼, then save). */
     val reorderingSections: Boolean = false,
     /** Colors this account saved for runners, shown in the color picker. */
@@ -369,6 +371,36 @@ class GunplaKitViewModel(
                     tab = KitTab.Sections,
                 )
             }
+            kit
+        }
+    }
+
+    fun openRename(section: GunplaSection) {
+        _state.update { it.copy(renameSection = section, renameName = section.name) }
+    }
+
+    fun closeRename() {
+        _state.update { it.copy(renameSection = null, renameName = "") }
+    }
+
+    fun onRenameName(value: String) = _state.update { it.copy(renameName = value) }
+
+    fun confirmRename() {
+        val section = _state.value.renameSection ?: return
+        val name = _state.value.renameName.trim()
+        if (name.isEmpty()) {
+            _state.update {
+                it.copy(error = getApplication<Application>().getString(R.string.gunpla_enter_section_name))
+            }
+            return
+        }
+        if (name == section.name) {
+            closeRename()
+            return
+        }
+        mutate {
+            val kit = repository.renameGunplaSection(section.id, name)
+            _state.update { it.copy(renameSection = null, renameName = "") }
             kit
         }
     }

@@ -419,6 +419,9 @@ class TrackerRepository(
     suspend fun reorderGunplaSections(kitId: Int, sectionIds: List<Int>): GunplaKitDetail =
         client.call { reorderGunplaSections(kitId, GunplaSectionOrderBody(sectionIds)).kit }
 
+    suspend fun renameGunplaSection(id: Int, name: String): GunplaKitDetail =
+        client.call { updateGunplaSection(id, GunplaSectionCreateBody(name)).kit }
+
     suspend fun duplicateGunplaSection(id: Int, name: String): GunplaKitDetail =
         client.call {
             duplicateGunplaSection(id, GunplaSectionDuplicateBody(name)).kit

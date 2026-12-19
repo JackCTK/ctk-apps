@@ -71,6 +71,9 @@ import cc.ctkplayground.steamtracker.ui.components.LoadingBox
 import cc.ctkplayground.steamtracker.ui.theme.CtkTheme
 import cc.ctkplayground.steamtracker.ui.theme.CtkTypography
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.material.icons.filled.DragHandle
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
@@ -122,6 +125,10 @@ fun GunplaKitScreen(
     onRequestDeleteSection: (GunplaSection) -> Unit,
     onCancelDeleteSection: () -> Unit,
     onConfirmDeleteSection: () -> Unit,
+    onOpenRename: (GunplaSection) -> Unit,
+    onCloseRename: () -> Unit,
+    onRenameName: (String) -> Unit,
+    onConfirmRename: () -> Unit,
     onStartReorderSections: () -> Unit,
     onCancelReorderSections: () -> Unit,
     onSaveSectionOrder: (List<Int>) -> Unit,
@@ -171,6 +178,38 @@ fun GunplaKitScreen(
             },
             dismissButton = {
                 TextButton(onClick = onCloseDuplicate, enabled = !state.busy) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
+    }
+
+    state.renameSection?.let {
+        AlertDialog(
+            onDismissRequest = { if (!state.busy) onCloseRename() },
+            title = { Text(stringResource(R.string.gunpla_rename_section)) },
+            text = {
+                OutlinedTextField(
+                    value = state.renameName,
+                    onValueChange = onRenameName,
+                    label = { Text(stringResource(R.string.gunpla_section_name)) },
+                    singleLine = true,
+                    enabled = !state.busy,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { onConfirmRename() }),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = onConfirmRename,
+                    enabled = !state.busy && state.renameName.isNotBlank(),
+                ) {
+                    Text(stringResource(R.string.action_save))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = onCloseRename, enabled = !state.busy) {
                     Text(stringResource(R.string.action_cancel))
                 }
             },
@@ -306,6 +345,7 @@ fun GunplaKitScreen(
                                 onLinkAllEmpty = onLinkAllEmpty,
                                 onOpenDuplicate = onOpenDuplicate,
                                 onRequestDeleteSection = onRequestDeleteSection,
+                                onOpenRename = onOpenRename,
                                 onStartReorder = onStartReorderSections,
                                 onCancelReorder = onCancelReorderSections,
                                 onSaveOrder = onSaveSectionOrder,
@@ -688,6 +728,7 @@ private fun SectionsTab(
     onLinkAllEmpty: () -> Unit,
     onOpenDuplicate: (GunplaSection) -> Unit,
     onRequestDeleteSection: (GunplaSection) -> Unit,
+    onOpenRename: (GunplaSection) -> Unit,
     onStartReorder: () -> Unit,
     onCancelReorder: () -> Unit,
     onSaveOrder: (List<Int>) -> Unit,
@@ -795,6 +836,12 @@ private fun SectionsTab(
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(active.name, Modifier.weight(1f), fontWeight = FontWeight.Bold, color = colors.ink)
+                IconButton(onClick = { onOpenRename(active) }, enabled = !state.busy) {
+                    Icon(
+                        Icons.Default.Edit,
+                        contentDescription = stringResource(R.string.gunpla_rename_section),
+                    )
+                }
                 IconButton(onClick = { onOpenDuplicate(active) }, enabled = !state.busy) {
                     Icon(Icons.Default.ContentCopy, contentDescription = null)
                 }
