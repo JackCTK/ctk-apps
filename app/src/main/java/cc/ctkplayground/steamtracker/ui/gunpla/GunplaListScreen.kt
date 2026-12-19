@@ -74,7 +74,7 @@ fun GunplaListScreen(
     LaunchedEffect(Unit) { onRefresh() }
 
     // null = all statuses
-    var statusFilter by rememberSaveable { mutableStateOf<String?>(null) }
+    var statusFilter by rememberSaveable { mutableStateOf<String?>(GunplaKitStatus.BUILDING) }
     val visibleKits = if (statusFilter == null) state.kits else state.kits.filter { it.status == statusFilter }
     // Shown under the name field only after Add was tapped on an empty name.
     var createSubmitted by remember(state.createOpen) { mutableStateOf(false) }
